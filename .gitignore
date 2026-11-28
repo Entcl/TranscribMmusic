@@ -11,3 +11,7 @@ outputs/
 *.log
 Thumbs.db
 .DS_Store
+
+# 发布包与样例产物
+music_transcriber_v1_2_windows.zip
+sample_reference/
