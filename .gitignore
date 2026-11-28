@@ -15,3 +15,8 @@ Thumbs.db
 # 发布包与样例产物
 music_transcriber_v1_2_windows.zip
 sample_reference/
+
+# 补丁产物与临时目录
+1/
+PATCH_MANIFEST.json
+*patch.zip
