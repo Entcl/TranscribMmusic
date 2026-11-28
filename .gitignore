@@ -1,7 +1,6 @@
 .venv/
 __pycache__/
-outputs/*
-!outputs/.gitkeep
+outputs/
 *.pyc
 
 # IDE / 工具本地文件
