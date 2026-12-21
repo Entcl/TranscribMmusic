@@ -44,6 +44,19 @@ Basic Pitch ONNX（高精度）/ 内置 CQT 谐波 KL-NMF（快速）、独立�
 [第三阶段验证报告](docs/third_stage_validation.md)。`ab` 默认拒绝覆盖已有输出，
 确认复用同一目录时需显式添加 `--overwrite`。
 
+**第四阶段第一项新增（只做诊断，不改识别/清理/评估基线）**：针对真实钢琴
+Note Recall 约 0.406 的问题，新增一对一的漏音诊断、漏检分类、逐音符音频 RMS、
+CQT 基频与 Basic Pitch 激活证据。命令：
+`.\.venv\Scripts\python.exe -m transcription_engine piano-recall-diagnostics --output-dir outputs\piano_recall_diagnostics`。
+3 段真实 MAESTRO/ASAP 夹具的诊断结果为 3054 参考 / 1272 正确 / 1782 漏检 /
+98 多余（仅真实组，未与合成混算）；官方 off 宏平均 P/R/F1 仍为
+0.92333 / 0.40580 / 0.55261，与第三阶段基线一致。报告与逐音符 JSON 见
+[漏音诊断报告](docs/benchmarks/piano_recall_diagnostics_report.md)、
+[漏音诊断 JSON](docs/benchmarks/piano_recall_diagnostics.json)。窗口外最近帧只作
+`fallback` 人工诊断、不参与激活阈值（无有效帧时为 `unavailable`）；只读候选追踪
+确认 35 条有解码候选但漏检的记录中，24 条在 `result.notes` 前消失、11 条仍在
+`result.notes` 但最终起音误差超出 50 ms 匹配容差。off/light/medium 基线未变。
+
 > 已测真实数据只有两段 GuitarSet 木吉他（solo/comp），不是商业多乐器混音；
 > 合成标注基准很高，但真实 comp 的音符 F1 为 0.772、Beat F1 为 0.536。
 > 没有旧版基线对比，不声称“比旧版更准”；自动结果仍需人工校对。

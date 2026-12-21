@@ -264,6 +264,60 @@ Beat F1（±70 ms 一对一；合成对照构造拍点，真实对照 ASAP 人�
   （637→636/633）均保持不变。`cleanup_report.json` 字段与默认 `cleanup_mode=light`
   未改。
 
+### 1.8 第四阶段第一项：真实钢琴漏音诊断
+
+本阶段只新增诊断能力，**不修改** Basic Pitch ONNX/权重、全局置信度阈值、起音与
+节拍算法、`CleanupMode` 公式/默认值、原始 MIDI/真实数据集，也不改官方评估匹配。
+`off/light/medium` 的识别和清理行为完全沿用前阶段。
+
+- **模块与入口**：`transcription_engine/piano_recall_diagnostics.py` 复用
+  `evaluation._matched_pairs` 的官方一对一匹配（同 MIDI 音高、|onset 误差| ≤50 ms，
+  最大基数、最小代价指派）得到 `正确 / 漏检 / 多余`；单测覆盖“一估计最多一参考”
+  和 `正确+漏检=参考`、`正确+多余=检出` 的恒等式。音高错配候选（同起音窗口不同
+  音高）与起音偏差候选（同音高、50–250 ms）仅作为**未使用音符之间的一对一假设**，
+  不参与任何官方 P/R/F1。命令行：
+  `python -m transcription_engine piano-recall-diagnostics --output-dir outputs\piano_recall_diagnostics`。
+- **分类与证据**：对每个漏检参考音符记录 `start/end/duration/pitch/velocity/
+  voice/pitch_region/chord_position`，并给出可重叠的多标签和互斥主分类（弱音
+  velocity≤40、快速装饰音/短音 ≤80 ms、和弦内声部、同时起音簇 ≥4 音、长音≥0.5 s
+  或与另一参考音重叠≥0.05 s、其他）；音区（低音≤47、中音48–71、高音≥72）是独立
+  分层。每个漏检还写入局部音频 RMS（预处理 22050 Hz 单声道、起音到
+  min(结束, 起音+0.15 s)）、已有 CQT 基频能量网格的峰值/均值、Basic Pitch 音符/
+  onset 激活峰值与达到 frame 阈值的帧数，以及同一激活/配置下 `decode_note_events`
+  重放得到的解码候选。窗口边界包含端点；只有窗口内实际采样的帧进入峰值/均值、
+  阈值状态和分层。窗口内无帧时，最近帧数值仅保留在 `*_window_fallback` 供人工诊断，
+  对应阈值状态为 `unavailable`，不再把窗口外高激活判为有激活或无激活；汇总另列
+  有效窗口、fallback 窗口和不可用窗口。`pipeline.cleanup_evidence` 新增仅供诊断
+  读取的内存数组 `pitch_note_activations` 与候选阶段快照，不写入 `result.json`，
+  不改变任何识别/清理输出。
+- **候选阶段追踪**：为每个解码候选保留一对一索引，只读记录 validation、onset snap、
+  时长过滤、两次同音高清理、泛音过滤、单声部限制、融合输出、声部归属到
+  `result.notes` 的阶段；被合并/过滤的候选记录阶段、处置和关联候选，无法从快照
+  确定分支时保留 `unknown`。追踪终点是官方评估的 `result.notes`，cleanup 副本、
+  量化与 MIDI 导出均不计为损失阶段；追踪快照不改变音符输出。
+- **真实组诊断结果（2026-12-22，3 段真实 MAESTRO/ASAP 夹具，仅真实组、未混入合成）**：
+  3054 个参考音符、1370 个原始检出；一对一正确 1272、漏检 1782、多余 98。
+  off 宏平均 P/R/F1 = 0.92333 / 0.40580 / 0.55261，与已提交基线一致（差值 0）。
+  多标签漏检：短音/快速装饰音 1217（68.3%）、和弦内声部 555（31.1%）、
+  同时起音密集复调 701（39.3%）、长音/重叠 776（43.5%）、低力度 229（12.9%）。
+  分层召回：时值 ≤40 ms 为 22.3%（127/570），velocity≤40 为 23.4%（70/299），
+  内声部 26.2% 对最高声部 51.9%，同时起音簇 ≥6 音 16.0%，低音区 32.0% 对高音区
+  46.5%。证据层面：1460 条漏检无解码候选且在有效音符窗口内没有任何帧达到 frame
+  阈值；另有 7 条没有有效窗口帧，阈值状态为 `unavailable`（其 fallback 数值不参与
+  判断）；280 条无解码候选但有效窗口内激活达到阈值；音高错配候选 15 条、起音偏差
+  候选 43 条。35 条“有解码候选但漏检”经一对一阶段追踪分为：24 条确实在到达
+  `result.notes` 前消失（同音高续音合并 23：第一次清理 14、第二次 9；泛音过滤 1），
+  11 条仍存在于 `result.notes` 但最终起音偏差 54.369–79.369 ms、超出官方 50 ms
+  匹配容差，不能记为融合/声部丢失。全量 1451 个解码候选有 1370 个到达
+  `result.notes`、81 个消失（合并 79、泛音过滤 2），无未知归因。分类是相关描述，
+  不能直接写成已确认原因；真实参考 MIDI 全部 channel 0，没有独立人工声部真值。
+- **报告与说明**：机器可读逐音符 JSON 见
+  [piano_recall_diagnostics.json](benchmarks/piano_recall_diagnostics.json)，中文分析见
+  [piano_recall_diagnostics_report.md](benchmarks/piano_recall_diagnostics_report.md)。
+  JSON 的 `reference_notes[].status == "missed"` 条目包含每个漏检的时间、MIDI 音高、
+  velocity、标注时值、分类、假设和音频/激活证据；`estimated_notes` 列出每个检测
+  及其匹配状态。报告第 5 节把“有直接测量证据支持的定位”和“只能待调查”分开。
+
 ## 2. 模型管理
 
 - 统一模型缓存默认是项目根 `models/`；也可设 `TRANSCRIPTION_MODEL_DIR` 或
@@ -310,6 +364,10 @@ cd D:\SOF\TranscribMmusic
 .\.venv\Scripts\python.exe -m transcription_engine models list
 .\.venv\Scripts\python.exe -m transcription_engine models verify
 .\.venv\Scripts\python.exe -m transcription_engine models download
+
+# 第四阶段真实钢琴漏音诊断（输出 JSON + Markdown；只读诊断，不改识别/清理基线）
+.\.venv\Scripts\python.exe -m transcription_engine piano-recall-diagnostics `
+  --output-dir outputs\piano_recall_diagnostics
 
 # Streamlit；第一个标签页是新版，第二个是旧版
 .\.venv\Scripts\python.exe -m streamlit run app.py
@@ -376,8 +434,11 @@ ONNX 多音高后端、CQT-NMF、onset、节拍（含变速/切分/三连音/手
   缺音频证据保留并标记的安全门、CLI `ab` 的 `--overwrite`、UI A/B 面板与含 A/B
   的全量 ZIP，以及钢琴 10 类合成 + 3 段真实 MAESTRO/ASAP 回归闸门、夹具哈希校验、
   真实 splits 标注和证据文档一致性测试。
-  最终本地运行结果：**154 passed**（2026-12-21，`pytest -q` 全量，含 model、
-  benchmark、real_audio 标记）。
+  第四阶段新增漏音诊断的一对一匹配/计数恒等式/分类合计/证据窗口（含短音、
+  无窗口帧、边界、fallback 与 `unavailable` 汇总）/候选阶段追踪/已提交诊断证据
+  一致性测试。最终本地运行结果：**172 passed**（2026-12-22，`pytest -q` 全量，
+  含 model、benchmark、real_audio 标记；合并后 main 原有 159 项全部通过，另新增
+  13 项诊断测试）。
 
 合成场景位于 `transcription_engine/synthetic.py`：单音旋律、钢琴和弦、
 低音+右手和弦、三声部复调、快速十六分、切分音、三连音、90→140 BPM 渐快、

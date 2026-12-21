@@ -339,6 +339,56 @@ def _run_piano_benchmark(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_piano_recall_diagnostics(args: argparse.Namespace) -> int:
+    from .piano_recall_diagnostics import run_piano_recall_diagnostics
+
+    try:
+        config = TranscriptionConfig(
+            mode=RecognitionMode(args.mode),
+            pitch_confidence_threshold=float(args.threshold),
+            min_note_duration_s=float(args.min_duration),
+            device=str(args.device),
+            model_dir=args.model_dir,
+            download_timeout_s=float(args.download_timeout),
+        )
+        output = args.output_dir or Path("piano_recall_diagnostics_outputs")
+        baseline = args.baseline
+        if baseline is None:
+            baseline = (
+                Path(__file__).resolve().parent.parent
+                / "docs"
+                / "benchmarks"
+                / "piano_real_results.json"
+            )
+        report = run_piano_recall_diagnostics(
+            output,
+            config=config,
+            fixture_names=args.fixtures.split(",") if args.fixtures else None,
+            progress=lambda i, n, name, state: print(
+                f"[{i + 1}/{n}] {name} {state}", file=sys.stderr, flush=True
+            )
+            if state == "start"
+            else None,
+            baseline_path=baseline,
+        )
+    except Exception as exc:
+        print(f"真实钢琴漏音诊断运行失败: {type(exc).__name__}: {exc}", file=sys.stderr)
+        if args.debug:
+            traceback.print_exc()
+        return 1
+    aggregate = report["aggregate"]
+    print(
+        "真实钢琴漏音诊断（仅真实夹具，不与合成混算）:",
+        f"参考={aggregate['reference_notes']}",
+        f"正确={aggregate['matched_notes']}",
+        f"漏检={aggregate['missed_reference_notes']}",
+        f"多余={aggregate['extra_estimated_notes']}",
+    )
+    print("报告:", Path(output) / "piano_recall_diagnostics_report.md")
+    print("结果 JSON:", Path(output) / "piano_recall_diagnostics.json")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m transcription_engine",
@@ -401,6 +451,27 @@ def build_parser() -> argparse.ArgumentParser:
     piano.add_argument("--download-timeout", type=float, default=900.0)
     piano.add_argument("--debug", action="store_true")
     piano.set_defaults(handler=_run_piano_benchmark)
+
+    recall = subparsers.add_parser(
+        "piano-recall-diagnostics",
+        help="对真实钢琴夹具做一对一的漏音诊断、分类及音频/激活证据分析",
+    )
+    recall.add_argument("--fixtures", default=None, help="逗号分隔的真实夹具名")
+    recall.add_argument("--output-dir", type=Path, default=None)
+    recall.add_argument("--mode", choices=["fast", "high_accuracy"], default="high_accuracy")
+    recall.add_argument("--threshold", type=float, default=0.5)
+    recall.add_argument("--min-duration", type=float, default=0.05)
+    recall.add_argument("--device", choices=["auto", "cpu", "cuda"], default="auto")
+    recall.add_argument("--model-dir", type=Path, default=None)
+    recall.add_argument("--download-timeout", type=float, default=900.0)
+    recall.add_argument(
+        "--baseline",
+        type=Path,
+        default=None,
+        help="与已提交的真实钢琴基线 JSON 做宏平均对比（默认 docs/benchmarks/piano_real_results.json）",
+    )
+    recall.add_argument("--debug", action="store_true")
+    recall.set_defaults(handler=_run_piano_recall_diagnostics)
     return parser
 
 
@@ -416,7 +487,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     arguments = list(sys.argv[1:] if argv is None else argv)
     # Convenience shorthand: `python -m transcription_engine audio.wav` means
     # `transcribe audio.wav`; explicit subcommands remain available.
-    if arguments and arguments[0] not in {"transcribe", "models", "benchmark", "ab", "piano-benchmark"} and arguments[0] not in {
+    if arguments and arguments[0] not in {
+        "transcribe",
+        "models",
+        "benchmark",
+        "ab",
+        "piano-benchmark",
+        "piano-recall-diagnostics",
+    } and arguments[0] not in {
         "-h",
         "--help",
         "--version",
