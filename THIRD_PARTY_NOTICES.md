@@ -42,6 +42,28 @@ No code from the Basic Pitch Python package is imported at runtime.
 - See `benchmark_data/guitarset/README.md` for exact archive URLs and
   attribution.
 
+## Real piano evaluation data: MAESTRO v3.0.0 audio/MIDI + ASAP annotations
+
+- Audio and performance MIDI: MAESTRO v3.0.0 (Hawthorne et al., ICLR 2019),
+  <https://magenta.tensorflow.org/datasets/maestro>; objects from
+  `https://storage.googleapis.com/magentadata/datasets/maestro/v3.0.0/`.
+- ASAP performance MIDI and human performance-beat annotations: ASAP
+  (Foscarin et al., ISMIR 2020),
+  <https://github.com/fosfrancesco/asap-dataset>.
+- License: **Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+  International (CC BY-NC-SA 4.0)**,
+  <https://creativecommons.org/licenses/by-nc-sa/4.0/>.
+- Bundled under `benchmark_data/piano/real/` only as non-commercial
+  research/regression fixtures; not used for training, inference weights or
+  shipped app runtime. The three WAV fixtures are mono 22,050 Hz PCM16
+  downmix/resamples of the original MAESTRO stereo 44.1 kHz members, with no
+  trim or time shift (original member names and SHA256 are in
+  `benchmark_data/piano/real/manifest.json`). The three `*.mid` files are
+  unmodified ASAP performance MIDI annotations. Beat lists are ASAP
+  `performance_beats` values for those performances.
+- Files and per-fixture provenance: `benchmark_data/piano/real/README.md` and
+  `benchmark_data/piano/real/manifest.json`.
+
 ## Runtime dependencies (checked from installed package metadata)
 
 | Package | Tested version | License |

@@ -20,6 +20,7 @@
   → beat_tracking（局部自相关 + Viterbi 速度曲线 + DP 拍点 + Tempo Map）
   → event_fusion（起音对齐、同音重复/延续合并、时长过滤、泛音核验）
   → voice_assignment（重叠、音高/运动连续性、空隙、频谱质心音色代价）
+  → note_cleanup（可选误识别清理；只产生独立清理副本；默认轻度）
   → quantization（可选；只产生副本；保留 raw 时间）
   → midi_export（mido，type-1，Tempo Map，每声部独立 track/channel）
   → midi_validation（重新读取并核对防丢失、note_on/off、tick/秒匹配）
@@ -112,6 +113,147 @@
   无悬挂音、无非法时值，并在 12 ms 容差内核对音符数、音高、声部、力度和
   起止秒。回读失败会使流水线报 `MidiValidationError`，不会给出“成功”假象。
 
+### 1.6 第二阶段：保守误识别清理（独立清理版）
+
+这一阶段不重写识别架构、不更换 Basic Pitch ONNX 模型、也不改节拍/量化逻辑；
+它只在声部归属之后对**已识别音符**做保守诊断，并且**不提高全局置信度阈值**。
+`note_cleanup.py` 对每个音符综合以下证据（CQT 基频能量与起音强度作为辅助）：
+
+1. **低置信度孤立音符**：置信度接近当前阈值、同音高附近无重叠/延续，且起音激活低、CQT 基频相对能量弱。长音只要 CQT 基频能量有支持就只标记、不删除。
+2. **缺少基频支持的泛音**：与同时发声的下方音构成 2–6 次谐波，现有泛音过滤后仍处于临界能量比、无独立基频能量上升；只有同时满足弱起音/低置信度或极短时才会被清理。真实八度/和音与独立基频上升的重击音会保留。
+3. **极短且缺少明显起音的异常音符**：时长接近最短音符限制、音高专属 onset 激活弱、CQT 基频支持不足或为 `frame_only`。真实快速十六分音符、装饰音有明确起音时保留。
+4. **同一声部内连续性异常但缺少音频证据的音符**：该音在同一声部前后音之间形成大跨度离群跳进，同时置信度/起音/基频能量证据不足。具有明确音频证据的跳进/切分音保留。
+
+清理强度由 `CleanupMode` 控制：
+
+| 强度 | 行为 |
+| --- | --- |
+| `off` / 关闭 | 完全不动，不生成清理文件；诊断中的清理前/后数量相同 |
+| `light` / 轻度（默认） | 仅在多个信号同时成立时过滤（典型为极短、低置信度、弱起音、弱基频支持或临界泛音）；其余疑似音符只加标记 |
+| `medium` / 中度 | 在轻度基础上纳入更多弱证据组合（例如略长的 `frame_only` 弱音、临界泛音链）；仍要求多项证据同时成立 |
+
+每个疑似音符都会得到诊断标记（`suspect_low_confidence_isolated`、
+`suspect_overtone_weak_fundamental`、`suspect_short_no_onset`、
+`suspect_continuity_gap`）：**保留下来的疑似音符只在清理版音符列表的 `flags`
+中加标记，不删除**；被过滤的音符记录在 `cleanup_report.json` 的
+`filtered_notes`，逐条包含 `pitch`、`start`、`end`、`confidence`、`voice`、
+`codes`、`reason` 和完整证据数值。清理前/后数量同时写入清理报告、诊断、
+`result.json`、CLI 输出和界面。
+
+保证：
+
+- `raw.mid`、`notes_raw.json`、`notes_raw.csv`、`result.notes` 与未启用清理时完全一致；原始节奏、Tempo Map、量化行为均不修改。
+- 清理结果只写入单独的 `cleaned.mid`、`notes_cleaned.json`、`notes_cleaned.csv`、`cleanup_report.json`，清理版音符的起止时间/音高/声部与原始音符完全一致（只可能追加 `suspect_*` 诊断标记）。
+- 清理版 MIDI 同样重新回读验证，验证不通过不会假装成功。
+
+### 1.7 第三阶段：清理 A/B 验证与钢琴专项回归
+
+第三阶段不重写识别架构、不替换 Basic Pitch ONNX、不改节拍/量化/全局置信度阈值，
+也不修改 `CleanupMode: off/light/medium` 的默认配置与第二阶段清理判定公式。
+新增的是验证、试听与回归能力：
+
+- **单次识别、同一证据生成 A/B**：`pipeline` 在内存中保留本次识别的只读证据引用
+  （原始音符、CQT 基频能量网格、音高专属 onset 激活网格、独立 onset 分析），
+  不写入 `result.json`。`ab_compare.compute_cleanup_variants` 用完全相同的证据分别
+  调用现有 `cleanup_notes(off/light/medium)`，因此不是重新识别三次，也不会改变
+  `raw.mid`、`notes_raw.json`、原始节拍或量化结果。`off` 即原始结果。
+- **A/B 对比统计**：`summarize_notes` / `build_comparison` 输出三种模式的音符数、
+  声部数、音域（MIDI 最小/最大及音名、半音跨度）、音符时长分布（min/mean/median/
+  max、P10/P25/P75/P90、固定分箱直方图）以及相对原始的变化量；被过滤音符逐条列出
+  音高/MIDI 音名、起止秒与相对曲长位置、置信度、声部、过滤代码 `codes`、`reason`、
+  证据数值与对应局部试听片段 `audition_clip`。
+- **不覆盖原始 MIDI 的三份结果**：`generate_cleanup_ab` 写入独立目录（默认
+  `ab/`）：`raw_off.mid` 是原始 `raw.mid` 的逐字节副本，`cleaned_light.mid` 与
+  `cleaned_medium.mid` 由现有 `export_midi` 使用同一条节拍网格/EOT Tempo Map 另存；
+  对受保护原始路径或已存在文件默认拒绝覆盖（`FileExistsError`/`ValueError`）。
+- **同一音源渲染三份 MIDI 试听**：`midi_io.read_midi_file` 从实际导出的三个 MIDI
+  回读音符（支持多轨、变 tempo、CC64），`render_variants_to_wav` 使用同一个确定性
+  钢琴加性音色（`synthetic.render_notes` 的 piano preset）和同一时长/采样率渲染
+  `rendered_off/light/medium.wav`；三份时长、采样率与渲染器一致，被过滤音符不同的
+  版本音频确实不同。
+- **被过滤音符局部音频试听**：`extract_filtered_clips` 读取原始音源一次，对每个
+  被过滤音符截取 `[start-0.20 s, end+0.25 s]` 的源音频窗口（边界自动裁剪、5 ms
+  淡入淡出、不修改源文件）保存为 `clips/<mode>_<idx>_p<pitch>_<time>s.wav`；
+  CLI 与 Streamlit 新版标签页均可看到时间/音高/过滤原因并播放/下载这些局部片段。
+- **入口**：
+  - 命令行：`python -m transcription_engine ab <音频> --output-dir <目录>`
+    （沿用 transcribe 的 `--mode/--cleanup/--threshold/...` 选项；原始输出在
+    `base/`，A/B 产物在 `ab/`）。
+  - Streamlit：新版独立引擎结果区新增“清理结果 A/B 验证（原始 / light / medium）”
+    表格、三份渲染试听播放器、各模式被过滤音符明细与逐音局部源音频播放器；首次
+    渲染后缓存在会话状态，报告可下载为 `ab_report.json`。
+  - 示例（现有 256 s 钢琴上传，高精度默认阈值 0.50、未量化）：`off` 637 音符 /
+    4 声部 / 音域 F2–C6（41–84）；`light` 636（过滤 1 个 101.022–101.092 s 的
+    D4、置信度 0.514 的孤立短 `frame_only` 音，11 个疑似保留）；`medium` 633
+    （过滤 4 个：F3@58.003 s、D4@101.022 s、G2@230.463 s 三个短弱音与
+    C5@249.812 s 一个临界泛音，8 个疑似保留）。完整统计、直方图与逐音证据见
+    [A/B 示例](benchmarks/cleanup_ab_piano_256s_example.json)。
+
+#### 1.7.1 钢琴专项测试集与报告
+
+`transcription_engine/piano_suite.py` 建立两组**严格分开**的带标准 MIDI 标注数据：
+
+1. **合成钢琴 10 类**（`benchmark_data/piano/synthetic/`，确定性加性谐波钢琴合成，
+   精确构造标签并写出标准 type-1 MIDI 标注 + JSON 标签）：单音旋律、多音和弦（含
+   四五音及转位/七和弦）、分解和弦、四声部密集复调、弱音（velocity 32–36 交替）、
+   快速装饰音（60–65 ms 倚音/回音/颤音，14 个）、延音踏板（CC64 127/0 共 8 事件，
+   声音延长到抬踏板而标注保留键释放时长）、长音与相邻音重叠（长低音/内声部 +
+   相邻旋律音重叠约 0.10 s）、强弱变化（velocity 26→118→32）、不规则节奏
+   （0.35–0.61 s 非等距拍点 + 0.37 比例切分内声部）。
+2. **真实钢琴录音 3 段**（`benchmark_data/piano/real/`）：MAESTRO v3.0.0 真实独奏
+   钢琴音频（Liszt《超技练习曲 No.1 Preludio》、Chopin《Op.10 No.2》、
+   Schubert《Moment musical No.3》），ASAP performance MIDI 标注（含 CC64 踏板）
+   与 ASAP 人工 `performance_beats` 拍点；只做单声道混合与 22050 Hz PCM16 重采样，
+   不裁剪/不平移。许可为 **CC BY-NC-SA 4.0**（仅作非商业研究/测试夹具，原始成员与
+   SHA256 见 `benchmark_data/piano/real/manifest.json` 和 README）。
+
+每个用例/夹具只识别一次，用同一证据计算 `off/light/medium`。除音符
+P/R/F1（精确 MIDI 音高 + onset ≤50 ms 一对一）、Onset/Offset 平均绝对误差（ms）和
+Beat F1（±70 ms 一对一；合成对照构造拍点，真实对照 ASAP 人工拍点）外，还逐音检查
+并写入报告：清理删除了多少已匹配真实音符（列出音高/时间/原因/代码）、删除了多少
+未匹配额外音符、弱音/装饰音/和弦内真实音被删数、声部数与各声部计数变化、是否存在
+整声部消失、保留音符的 pitch/start/end/velocity/voice 是否与原始逐一相等、Beat F1
+是否变化。**报告分“合成钢琴测试集”和“真实钢琴录音测试”两章独立汇总，不计算也
+不报告混合平均成绩。**
+
+本地最终运行结果（2026-12-21，高精度 Basic Pitch ONNX CPU，默认 0.50/50 ms，
+完整逐用例表格与 JSON 见 [钢琴专项回归报告](benchmarks/piano_regression_report.md)、
+[合成结果](benchmarks/piano_synthetic_results.json)、
+[真实结果](benchmarks/piano_real_results.json)）：
+
+| 数据组（各自内部均值，不混算） | 模式 | Precision | Recall | F1 | Onset MAE ms | Offset MAE ms | Beat F1 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 合成 10 类 | off | 0.986 | 0.979 | 0.982 | 7.8 | 74.9 | 0.843 |
+| 合成 10 类 | light（默认） | 0.986 | 0.979 | 0.982 | 7.8 | 74.9 | 0.843 |
+| 合成 10 类 | medium | 0.986 | 0.979 | 0.982 | 7.8 | 74.9 | 0.843 |
+| 真实 3 段（MAESTRO/ASAP） | off | 0.923 | 0.406 | 0.553 | 7.7 | 131.2 | 0.619 |
+| 真实 3 段（MAESTRO/ASAP） | light（默认） | 0.926 | 0.405 | 0.553 | 7.7 | 131.1 | 0.619 |
+| 真实 3 段（MAESTRO/ASAP） | medium | 0.934 | 0.405 | 0.553 | 7.7 | 130.9 | 0.619 |
+
+安全性实测与局限：
+
+- 合成 10 类中，`light`/`medium` 均过滤 0 个音符（3 个疑似保留），6 个弱音、14 个
+  装饰音、8 个和弦组全部被识别后完整保留；弱音/装饰音/和弦/长音重叠/不规则节奏的
+  Precision=Recall=F1=1.000。`sustain_pedal` F1=0.867、Offset MAE≈550.6 ms 反映
+  踏板下声音持续到抬踏板而 MIDI 标注是键释放；`dense_polyphony` 有 3 个额外检测
+  （F1=0.955）；`fast_ornaments`、`block_chords`、`irregular_rhythm` 的 Beat F1 分别
+  为 0.235/0.692/0.500，是现有节拍跟踪基线在颤音/和弦重复起音/非等距拍点上的真实
+  弱点，本阶段未改节拍算法。
+- 真实 3 段中，`light` 过滤 4 个检测（3 个额外 + **1 个已匹配真实音符**：
+  Schubert G#4@23.638 s，0.058 s 的极短弱起音；Recall 0.5764→0.5755），`medium`
+  过滤 16 个（13 个额外 + **3 个已匹配真实音符**：Liszt E3@33.228 s，Schubert 前述
+  G#4 与 G#4@33.981 s 临界泛音；中度和弦内真实音被删 2 个）。弱音(≤40)被删 0 个。
+  这是对冻结的第二阶段规则如实量化的误删风险；本阶段**没有修改任何清理阈值或判定
+  公式**，真实自动清理结果仍必须人工复核。所有保留音符的起止时间、音高、力度、
+  声部与原始完全一致，三模式 Beat F1 完全相同。
+- **证据不足安全门**：`cleanup_notes` 新增 fail-closed 检查：仅当 CQT 基频能量网格
+  与音高专属 onset 激活网格同时存在、非空、形状为 `[frames, 88]` 且全为有限值时，
+  才应用现有 off/light/medium 判定公式；任一缺失/无效时一律保留原音符，仅追加
+  `suspect_*` 诊断标记并计入 `cleanup_report.json` 的 `marked_notes`。正常流水线
+  始终提供两套网格，因此现有阈值、规则、报告格式和 256 s 钢琴示例的清理数量
+  （637→636/633）均保持不变。`cleanup_report.json` 字段与默认 `cleanup_mode=light`
+  未改。
+
 ## 2. 模型管理
 
 - 统一模型缓存默认是项目根 `models/`；也可设 `TRANSCRIPTION_MODEL_DIR` 或
@@ -178,6 +320,7 @@ WAV/FLAC/OGG/MP3 由 libsndfile 读取；M4A 等其他容器需要 FFmpeg 在 PA
 | 音源分离 | `on/off` | 仅 HPSS 谐波/瞬态分解，非 Demucs 分轨 |
 | 节拍 | 自动 / 手动 BPM | 自动允许变速与弱起 |
 | 量化 | 关闭 / 轻度 / 中度 / 强度 | 默认关闭，始终另存副本 |
+| 误识别清理 | 关闭 / 轻度 / 中度 | 默认轻度；只生成独立清理版，不改 raw MIDI；CLI `--cleanup` |
 | 节奏网格 | 自动 / 1/4 / 1/8 / 1/16 / 三连音 | 自动不会无依据地强制量化 |
 | 音高阈值 | 0.20–0.95 | 神经模式默认 0.50；快速模式建议 0.20–0.30 |
 | 最短音符 | ≥20 ms | 默认 50 ms，过滤过短候选 |
@@ -187,7 +330,10 @@ WAV/FLAC/OGG/MP3 由 libsndfile 读取；M4A 等其他容器需要 FFmpeg 在 PA
 
 每次运行在输出目录写入：
 
-- `raw.mid`：未经量化的原始秒时间 MIDI（始终存在）。
+- `raw.mid`：未经清理、未经量化的原始秒时间 MIDI（始终存在）。
+- `cleaned.mid`：误识别清理版未量化 MIDI；仅当清理强度不是 `off` 时存在，与 `raw.mid` 使用同一节拍/Tempo Map，只少掉被过滤音符。
+- `cleanup_report.json`：清理前/后音符数量、过滤与标记原因统计、`filtered_notes`（每个被过滤音符的音高、起止时间、置信度、声部、过滤代码/原因和证据数值）、`marked_notes`（疑似但保留）。
+- `notes_cleaned.json` / `notes_cleaned.csv`：清理版音符；保留原时间，疑似但保留的音符带 `suspect_*` 诊断标记。
 - `quantized.mid`：仅当配置请求量化且成功执行时存在。
 - `notes_raw.json` / `notes_raw.csv`：统一事件字段
   `pitch,start,end,velocity,voice,confidence` 及来源、标记。
@@ -214,8 +360,11 @@ WAV/FLAC/OGG/MP3 由 libsndfile 读取；M4A 等其他容器需要 FFmpeg 在 PA
 覆盖配置/事件契约、音频读取与重采样、预处理、HPSS、模型下载断点/超时/损坏、
 ONNX 多音高后端、CQT-NMF、onset、节拍（含变速/切分/三连音/手动 BPM）、
 音符解码、泛音过滤、事件融合、声部归属、量化、MIDI 导出与回读、评估指标、
-11 个合成标注场景、2 个真实 GuitarSet 夹具、CLI 与 AppTest 加载。
-最终本地运行结果：**105 passed**。
+11 个合成标注场景、2 个真实 GuitarSet 夹具、CLI 与 AppTest 加载；
+第三阶段新增 MIDI 回读（多轨/变速 tempo/CC64）、清理 A/B 统计/变体一致性/渲染确定性/
+局部切片/不覆盖原始文件保护、缺音频证据保留并标记的安全门、CLI `ab`、UI A/B 面板，
+以及钢琴 10 类合成 + 3 段真实 MAESTRO/ASAP 回归闸门。
+最终本地运行结果：**141 passed in 49.20s**（2026-12-21，`pytest -q` 全量）。
 
 合成场景位于 `transcription_engine/synthetic.py`：单音旋律、钢琴和弦、
 低音+右手和弦、三声部复调、快速十六分、切分音、三连音、90→140 BPM 渐快、
@@ -257,6 +406,24 @@ CC BY 4.0，CPU，未量化）：
 是 10 ms 网格上的活动音高帧交并比。`pitch_accuracy` 采用这个 IoU 定义。
 真实吉他结果中的系统性起始偏差约 −16 ms、延音尾音结束偏长，说明仍可继续
 改进对齐/衰减建模；不能把高合成分数外推为任意音乐精度。
+
+### 5.2.1 误识别清理回归（2026-12-21，当前代码）
+
+在 11 个合成场景 + 2 个真实 GuitarSet 夹具上分别以
+`cleanup_mode=off / light / medium` 运行完整流水线，再用**清理后的音符**
+重新计算指标（节拍完全来自未改动的节拍网格）：
+
+| 模式 | 合成音符召回均值 | 合成 P 均值 | 合成 F1 均值 | GuitarSet solo P / R / F1 | GuitarSet comp P / R / F1 | 被过滤总数（标注集） |
+| --- | ---: | ---: | ---: | --- | --- | ---: |
+| `off` | 0.9959 | 0.9849 | 0.9902 | 0.847 / 0.911 / 0.878 | 0.905 / 0.673 / 0.772 | 0 |
+| `light`（默认） | 0.9959 | 0.9849 | 0.9902 | 0.857 / 0.911 / 0.883 | 0.905 / 0.673 / 0.772 | 1（仅 1 个无标注额外音符） |
+| `medium` | 0.9959 | 1.0000 | 0.9979 | 0.857 / 0.911 / 0.883 | 0.905 / 0.673 / 0.772 | 5（全部为无标注额外音符） |
+
+- **召回率变化为 0**：轻度和中度在 13 个标注用例上都没有删掉任何与标注匹配的音符；节拍 F1 与 onset 误差也与关闭清理时完全一致。
+- 轻度默认只过滤了 GuitarSet solo 的 1 个无标注多余短音；中度额外清理了合成 `polyphonic_counterpoint` 2 个、`reverb_sustain` 1 个、`mixed_instruments` 1 个无标注额外音符，精度因此提高。
+- 保留的疑似但证据不足音符只加 `suspect_*` 标记（不删除）；例如合成场景里真实弱音/和弦音也会被标记，但指标不受影响。
+- 现有 256 s 钢琴测试音频（637 个检测音符）：`light` 清理前 637 → 清理后 636（过滤 1 个 0.070 s、置信度 0.514 的孤立即短 `frame_only` 音；11 个疑似保留），`medium` 清理前 637 → 清理后 633（过滤 4 个，8 个疑似保留）；`raw.mid`、原始音符 JSON 与节拍完全不变。
+- 详细逐用例指标见 [清理回归报告](benchmarks/cleanup_regression_report.md) 与两个 JSON 结果文件。
 
 ### 5.3 记录方式
 

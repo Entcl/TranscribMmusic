@@ -1,0 +1,243 @@
+{
+  "case": "irregular_rhythm",
+  "category": "irregular_rhythm",
+  "title": "不规则节奏",
+  "description": "不规则起音间隔 0.35–0.61 s（非等距拍点/自由速度感）的旋律，加 8 个非整数比例（0.37）切分内声部；节拍参考为构造的 16 个拍点。",
+  "synthetic_ground_truth": true,
+  "ground_truth_source": "deterministic additive piano synthesis with exact generated labels",
+  "duration_s": 7.356,
+  "sample_rate": 22050,
+  "beat_times": [
+    0.2,
+    0.57,
+    1.03,
+    1.42,
+    1.97,
+    2.45,
+    2.81,
+    3.42,
+    3.86,
+    4.38,
+    4.79,
+    5.37,
+    5.84,
+    6.19,
+    6.72,
+    7.14
+  ],
+  "pedal_events": [],
+  "notes": [
+    {
+      "pitch": 72,
+      "start": 0.2,
+      "end": 0.496,
+      "duration": 0.296,
+      "velocity": 82,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 60,
+      "start": 0.3369,
+      "end": 0.4569,
+      "duration": 0.12,
+      "velocity": 66,
+      "voice": 1,
+      "flags": []
+    },
+    {
+      "pitch": 74,
+      "start": 0.57,
+      "end": 0.938,
+      "duration": 0.368,
+      "velocity": 85,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 62,
+      "start": 0.7402,
+      "end": 0.8874,
+      "duration": 0.1472,
+      "velocity": 66,
+      "voice": 1,
+      "flags": []
+    },
+    {
+      "pitch": 76,
+      "start": 1.03,
+      "end": 1.342,
+      "duration": 0.312,
+      "velocity": 88,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 64,
+      "start": 1.1743,
+      "end": 1.2991,
+      "duration": 0.1248,
+      "velocity": 66,
+      "voice": 1,
+      "flags": []
+    },
+    {
+      "pitch": 77,
+      "start": 1.42,
+      "end": 1.86,
+      "duration": 0.44,
+      "velocity": 91,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 65,
+      "start": 1.6235,
+      "end": 1.7995,
+      "duration": 0.176,
+      "velocity": 66,
+      "voice": 1,
+      "flags": []
+    },
+    {
+      "pitch": 79,
+      "start": 1.97,
+      "end": 2.354,
+      "duration": 0.384,
+      "velocity": 82,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 67,
+      "start": 2.1476,
+      "end": 2.3012,
+      "duration": 0.1536,
+      "velocity": 66,
+      "voice": 1,
+      "flags": []
+    },
+    {
+      "pitch": 81,
+      "start": 2.45,
+      "end": 2.738,
+      "duration": 0.288,
+      "velocity": 85,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 65,
+      "start": 2.5832,
+      "end": 2.7032,
+      "duration": 0.12,
+      "velocity": 66,
+      "voice": 1,
+      "flags": []
+    },
+    {
+      "pitch": 79,
+      "start": 2.81,
+      "end": 3.298,
+      "duration": 0.488,
+      "velocity": 88,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 64,
+      "start": 3.0357,
+      "end": 3.2309,
+      "duration": 0.1952,
+      "velocity": 66,
+      "voice": 1,
+      "flags": []
+    },
+    {
+      "pitch": 77,
+      "start": 3.42,
+      "end": 3.772,
+      "duration": 0.352,
+      "velocity": 91,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 62,
+      "start": 3.5828,
+      "end": 3.7236,
+      "duration": 0.1408,
+      "velocity": 66,
+      "voice": 1,
+      "flags": []
+    },
+    {
+      "pitch": 76,
+      "start": 3.86,
+      "end": 4.276,
+      "duration": 0.416,
+      "velocity": 82,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 74,
+      "start": 4.38,
+      "end": 4.708,
+      "duration": 0.328,
+      "velocity": 85,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 72,
+      "start": 4.79,
+      "end": 5.254,
+      "duration": 0.464,
+      "velocity": 88,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 74,
+      "start": 5.37,
+      "end": 5.746,
+      "duration": 0.376,
+      "velocity": 91,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 76,
+      "start": 5.84,
+      "end": 6.12,
+      "duration": 0.28,
+      "velocity": 82,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 79,
+      "start": 6.19,
+      "end": 6.614,
+      "duration": 0.424,
+      "velocity": 85,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 76,
+      "start": 6.72,
+      "end": 7.056,
+      "duration": 0.336,
+      "velocity": 88,
+      "voice": 0,
+      "flags": []
+    }
+  ],
+  "metadata": {
+    "ground_truth": "synthetic_additive_piano",
+    "beat_interval_min_s": 0.34999999999999964,
+    "beat_interval_max_s": 0.6099999999999999
+  }
+}

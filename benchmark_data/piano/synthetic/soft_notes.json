@@ -1,0 +1,141 @@
+{
+  "case": "soft_notes",
+  "category": "soft_notes",
+  "title": "弱音",
+  "description": "90 BPM，正常力度旋律中交替穿插 velocity 32–36 的弱音（约 −10 dB 相对幅度），共 6 个弱音。",
+  "synthetic_ground_truth": true,
+  "ground_truth_source": "deterministic additive piano synthesis with exact generated labels",
+  "duration_s": 8.399999999999999,
+  "sample_rate": 22050,
+  "beat_times": [
+    0.2,
+    0.866667,
+    1.533333,
+    2.2,
+    2.866667,
+    3.533333,
+    4.2,
+    4.866667,
+    5.533333,
+    6.2,
+    6.866667,
+    7.533333,
+    8.2
+  ],
+  "pedal_events": [],
+  "notes": [
+    {
+      "pitch": 64,
+      "start": 0.2,
+      "end": 0.786667,
+      "duration": 0.586667,
+      "velocity": 94,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 67,
+      "start": 0.866667,
+      "end": 1.453333,
+      "duration": 0.586667,
+      "velocity": 34,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 69,
+      "start": 1.533333,
+      "end": 2.12,
+      "duration": 0.586667,
+      "velocity": 90,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 71,
+      "start": 2.2,
+      "end": 2.786667,
+      "duration": 0.586667,
+      "velocity": 32,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 72,
+      "start": 2.866667,
+      "end": 3.453333,
+      "duration": 0.586667,
+      "velocity": 94,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 71,
+      "start": 3.533333,
+      "end": 4.12,
+      "duration": 0.586667,
+      "velocity": 36,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 69,
+      "start": 4.2,
+      "end": 4.786667,
+      "duration": 0.586667,
+      "velocity": 90,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 67,
+      "start": 4.866667,
+      "end": 5.453333,
+      "duration": 0.586667,
+      "velocity": 34,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 64,
+      "start": 5.533333,
+      "end": 6.12,
+      "duration": 0.586667,
+      "velocity": 92,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 62,
+      "start": 6.2,
+      "end": 6.786667,
+      "duration": 0.586667,
+      "velocity": 32,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 60,
+      "start": 6.866667,
+      "end": 7.453333,
+      "duration": 0.586667,
+      "velocity": 88,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 64,
+      "start": 7.533333,
+      "end": 8.12,
+      "duration": 0.586667,
+      "velocity": 36,
+      "voice": 0,
+      "flags": []
+    }
+  ],
+  "metadata": {
+    "ground_truth": "synthetic_additive_piano",
+    "soft_velocity_max": 40,
+    "soft_note_count": 6
+  }
+}

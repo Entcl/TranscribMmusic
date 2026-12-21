@@ -12,6 +12,7 @@ from typing import Any, Sequence
 from . import __version__
 from .config import (
     BeatMode,
+    CleanupMode,
     QuantizationMode,
     RecognitionMode,
     RhythmGrid,
@@ -33,6 +34,7 @@ def _build_config(args: argparse.Namespace) -> TranscriptionConfig:
         manual_bpm=float(bpm) if bpm is not None else None,
         quantization=QuantizationMode(quantize),
         rhythm_grid=RhythmGrid(grid),
+        cleanup_mode=CleanupMode(getattr(args, "cleanup", "light")),
         pitch_confidence_threshold=float(getattr(args, "threshold", 0.5)),
         min_note_duration_s=float(getattr(args, "min_duration", 0.05)),
         voice_count=getattr(args, "voices", None),
@@ -73,6 +75,12 @@ def _add_transcribe_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--separate", action="store_true", help="启用 HPSS 谐波/打击乐分解（不是分轨）")
     parser.add_argument("--quantize", choices=["off", "light", "medium", "strong"], default="off")
     parser.add_argument(
+        "--cleanup",
+        choices=["off", "light", "medium"],
+        default="light",
+        help="疑似误识别清理强度（默认 light；只生成独立清理版，不改 raw.mid）",
+    )
+    parser.add_argument(
         "--grid", choices=["auto", "quarter", "eighth", "sixteenth", "triplet"], default="auto"
     )
     parser.add_argument("--bpm", type=float, default=None, help="手动 BPM（默认自动检测）")
@@ -108,8 +116,24 @@ def _run_transcribe(args: argparse.Namespace) -> int:
         return 1
     bpm = f"{result.beat_grid.bpm:.1f}" if result.beat_grid is not None else "未知"
     print(f"完成：{len(result.notes)} 个音符，{bpm} BPM，输出目录 {result.output_dir}")
+    cleanup = result.cleanup
+    if cleanup is not None:
+        print(
+            f"误识别清理[{cleanup.mode}]：清理前 {cleanup.before_count} → "
+            f"清理后 {cleanup.after_count} 个音符"
+            f"（过滤 {cleanup.removed_count}，疑似标记保留 {cleanup.suspect_marked_count}）"
+        )
+        for item in cleanup.filtered_notes:
+            print(
+                f"  过滤音符: 音高 {item['pitch']}，时间 {item['start']:.3f}–"
+                f"{item['end']:.3f}s，置信度 {item['confidence']:.3f}，"
+                f"原因: {item['reason']}"
+            )
     for label, key in (
         ("原始 MIDI", "raw_midi"),
+        ("清理版 MIDI", "cleaned_midi"),
+        ("清理报告 JSON", "cleanup_report_json"),
+        ("清理后音符 CSV", "notes_cleaned_csv"),
         ("量化 MIDI", "quantized_midi"),
         ("音符 CSV", "notes_raw_csv"),
         ("诊断 JSON", "diagnostics_json"),
@@ -212,6 +236,108 @@ def _run_benchmark(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_ab(args: argparse.Namespace) -> int:
+    from .ab_compare import AB_MODES, run_cleanup_ab
+
+    try:
+        config = _build_config(args)
+        bundle = run_cleanup_ab(
+            args.audio,
+            config=config,
+            output_dir=args.output_dir,
+            progress=_ProgressPrinter(quiet=args.quiet),
+        )
+    except Exception as exc:
+        print(f"A/B 对比失败: {type(exc).__name__}: {exc}", file=sys.stderr)
+        if args.debug:
+            traceback.print_exc()
+        return 1
+    report = bundle["report"]
+    print("清理 A/B 对照（同一音源、同一识别结果；原始 MIDI 不覆盖）")
+    for mode in AB_MODES:
+        item = report["modes"][mode]
+        stats = item["stats"]
+        pitch_range = stats["pitch_range"]
+        duration = stats["duration_s"]
+        print(
+            f"  {mode:6s}: 音符 {stats['note_count']}，声部 {stats['voice_count']}，"
+            f"音域 {pitch_range['min_name'] or '—'}–{pitch_range['max_name'] or '—'}"
+            f"（{pitch_range['min']}–{pitch_range['max']}），"
+            f"时长中位数 {duration['median']} s，过滤 {item['removed_count']}，"
+            f"疑似标记保留 {item['suspect_marked_count']}"
+        )
+        for filtered in item["filtered_notes"]:
+            clip = (filtered.get("audition_clip") or {}).get("file", "")
+            print(
+                f"    过滤: MIDI {filtered['pitch']} ({filtered['pitch_name']}) "
+                f"{filtered['start']:.3f}–{filtered['end']:.3f}s "
+                f"codes={','.join(filtered['codes'])} 原因: {filtered['reason']}"
+                + (f" 局部试听: {clip}" if clip else "")
+            )
+    print(f"  A/B 报告: {bundle['report_path']}")
+    for mode in AB_MODES:
+        print(f"  {mode} MIDI: {bundle['midi_paths'][mode]}")
+        rendered = bundle.get("rendered", {}).get(mode)
+        if rendered:
+            print(f"  {mode} 试听渲染: {rendered['path']}")
+    return 0
+
+
+def _run_piano_benchmark(args: argparse.Namespace) -> int:
+    from .piano_suite import run_piano_regression
+
+    try:
+        config = TranscriptionConfig(
+            mode=RecognitionMode(args.mode),
+            pitch_confidence_threshold=float(args.threshold),
+            min_note_duration_s=float(args.min_duration),
+            device=str(args.device),
+            model_dir=args.model_dir,
+            download_timeout_s=float(args.download_timeout),
+        )
+        output = args.output_dir or Path("piano_benchmark_outputs")
+        report = run_piano_regression(
+            output,
+            suite=args.suite,
+            base_config=config,
+            case_names=args.cases.split(",") if args.cases else None,
+            fixture_names=args.fixtures.split(",") if args.fixtures else None,
+            progress=lambda i, n, name, state: print(
+                f"[{i + 1}/{n}] {name} {state}", file=sys.stderr, flush=True
+            )
+            if state == "start"
+            else None,
+        )
+    except Exception as exc:
+        print(f"钢琴回归运行失败: {type(exc).__name__}: {exc}", file=sys.stderr)
+        if args.debug:
+            traceback.print_exc()
+        return 1
+    synthetic = report.get("synthetic")
+    real = report.get("real")
+    if synthetic is not None:
+        mode_metrics = synthetic["summary"]["mode_metrics"]
+        print(
+            "合成钢琴组（仅合成内部均值，不与真实混算）:",
+            f"off F1={mode_metrics['off']['note_f1']['mean']}",
+            f"light F1={mode_metrics['light']['note_f1']['mean']}",
+            f"medium F1={mode_metrics['medium']['note_f1']['mean']}",
+            f"Beat F1={mode_metrics['off']['beat_f1']['mean']}",
+        )
+    if real is not None:
+        mode_metrics = real["summary"]["mode_metrics"]
+        print(
+            "真实钢琴组（仅真实夹具内部均值，不与合成混算）:",
+            f"off F1={mode_metrics['off']['note_f1']['mean']}",
+            f"light F1={mode_metrics['light']['note_f1']['mean']}",
+            f"medium F1={mode_metrics['medium']['note_f1']['mean']}",
+            f"Beat F1={mode_metrics['off']['beat_f1']['mean']}",
+        )
+    print("报告:", Path(output) / "piano_report.md")
+    print("结果 JSON:", Path(output) / "piano_results.json")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m transcription_engine",
@@ -239,19 +365,52 @@ def build_parser() -> argparse.ArgumentParser:
     benchmark.add_argument("--mode", choices=["fast", "high_accuracy"], default="high_accuracy")
     benchmark.add_argument("--threshold", type=float, default=0.5)
     benchmark.add_argument("--min-duration", type=float, default=0.05)
+    benchmark.add_argument(
+        "--cleanup", choices=["off", "light", "medium"], default="light"
+    )
     benchmark.add_argument("--device", choices=["auto", "cpu", "cuda"], default="auto")
     benchmark.add_argument("--model-dir", type=Path, default=None)
     benchmark.add_argument("--download-timeout", type=float, default=900.0)
     benchmark.add_argument("--debug", action="store_true")
     benchmark.set_defaults(handler=_run_benchmark)
+
+    ab = subparsers.add_parser(
+        "ab", help="同一音源生成 原始/off、light、medium 三种清理结果并输出 A/B 对照"
+    )
+    _add_transcribe_options(ab)
+    ab.set_defaults(handler=_run_ab)
+
+    piano = subparsers.add_parser(
+        "piano-benchmark", help="运行钢琴专项合成/真实回归测试并生成独立报告"
+    )
+    piano.add_argument("--suite", choices=["all", "synthetic", "real"], default="all")
+    piano.add_argument("--output-dir", type=Path, default=None)
+    piano.add_argument("--cases", default=None, help="逗号分隔的合成钢琴用例名")
+    piano.add_argument("--fixtures", default=None, help="逗号分隔的真实钢琴夹具名")
+    piano.add_argument("--mode", choices=["fast", "high_accuracy"], default="high_accuracy")
+    piano.add_argument("--threshold", type=float, default=0.5)
+    piano.add_argument("--min-duration", type=float, default=0.05)
+    piano.add_argument("--device", choices=["auto", "cpu", "cuda"], default="auto")
+    piano.add_argument("--model-dir", type=Path, default=None)
+    piano.add_argument("--download-timeout", type=float, default=900.0)
+    piano.add_argument("--debug", action="store_true")
+    piano.set_defaults(handler=_run_piano_benchmark)
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    # When stdout/stderr are redirected (tests, logs), emit UTF-8 so Chinese
+    # messages are not mangled by the legacy Windows code page.
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            if hasattr(stream, "isatty") and not stream.isatty():
+                stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
     arguments = list(sys.argv[1:] if argv is None else argv)
     # Convenience shorthand: `python -m transcription_engine audio.wav` means
     # `transcribe audio.wav`; explicit subcommands remain available.
-    if arguments and arguments[0] not in {"transcribe", "models", "benchmark"} and arguments[0] not in {
+    if arguments and arguments[0] not in {"transcribe", "models", "benchmark", "ab", "piano-benchmark"} and arguments[0] not in {
         "-h",
         "--help",
         "--version",

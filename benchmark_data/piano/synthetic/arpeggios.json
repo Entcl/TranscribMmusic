@@ -1,0 +1,324 @@
+{
+  "case": "arpeggios",
+  "category": "arpeggios",
+  "title": "分解和弦",
+  "description": "112 BPM，C/Am/F/G 四个分解和弦的八分音符上下行琶音，共 32 音。",
+  "synthetic_ground_truth": true,
+  "ground_truth_source": "deterministic additive piano synthesis with exact generated labels",
+  "duration_s": 9.019285714285713,
+  "sample_rate": 22050,
+  "beat_times": [
+    0.2,
+    0.735714,
+    1.271429,
+    1.807143,
+    2.342857,
+    2.878571,
+    3.414286,
+    3.95,
+    4.485714,
+    5.021429,
+    5.557143,
+    6.092857,
+    6.628571,
+    7.164286,
+    7.7,
+    8.235714,
+    8.771429
+  ],
+  "pedal_events": [],
+  "notes": [
+    {
+      "pitch": 48,
+      "start": 0.2,
+      "end": 0.435714,
+      "duration": 0.235714,
+      "velocity": 88,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 55,
+      "start": 0.467857,
+      "end": 0.703571,
+      "duration": 0.235714,
+      "velocity": 72,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 60,
+      "start": 0.735714,
+      "end": 0.971429,
+      "duration": 0.235714,
+      "velocity": 72,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 64,
+      "start": 1.003571,
+      "end": 1.239286,
+      "duration": 0.235714,
+      "velocity": 72,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 67,
+      "start": 1.271429,
+      "end": 1.507143,
+      "duration": 0.235714,
+      "velocity": 88,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 72,
+      "start": 1.539286,
+      "end": 1.775,
+      "duration": 0.235714,
+      "velocity": 72,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 67,
+      "start": 1.807143,
+      "end": 2.042857,
+      "duration": 0.235714,
+      "velocity": 72,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 64,
+      "start": 2.075,
+      "end": 2.310714,
+      "duration": 0.235714,
+      "velocity": 72,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 45,
+      "start": 2.342857,
+      "end": 2.578571,
+      "duration": 0.235714,
+      "velocity": 88,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 52,
+      "start": 2.610714,
+      "end": 2.846429,
+      "duration": 0.235714,
+      "velocity": 72,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 57,
+      "start": 2.878571,
+      "end": 3.114286,
+      "duration": 0.235714,
+      "velocity": 72,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 60,
+      "start": 3.146429,
+      "end": 3.382143,
+      "duration": 0.235714,
+      "velocity": 72,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 64,
+      "start": 3.414286,
+      "end": 3.65,
+      "duration": 0.235714,
+      "velocity": 88,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 69,
+      "start": 3.682143,
+      "end": 3.917857,
+      "duration": 0.235714,
+      "velocity": 72,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 64,
+      "start": 3.95,
+      "end": 4.185714,
+      "duration": 0.235714,
+      "velocity": 72,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 60,
+      "start": 4.217857,
+      "end": 4.453571,
+      "duration": 0.235714,
+      "velocity": 72,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 41,
+      "start": 4.485714,
+      "end": 4.721429,
+      "duration": 0.235714,
+      "velocity": 88,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 48,
+      "start": 4.753571,
+      "end": 4.989286,
+      "duration": 0.235714,
+      "velocity": 72,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 53,
+      "start": 5.021429,
+      "end": 5.257143,
+      "duration": 0.235714,
+      "velocity": 72,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 57,
+      "start": 5.289286,
+      "end": 5.525,
+      "duration": 0.235714,
+      "velocity": 72,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 60,
+      "start": 5.557143,
+      "end": 5.792857,
+      "duration": 0.235714,
+      "velocity": 88,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 65,
+      "start": 5.825,
+      "end": 6.060714,
+      "duration": 0.235714,
+      "velocity": 72,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 60,
+      "start": 6.092857,
+      "end": 6.328571,
+      "duration": 0.235714,
+      "velocity": 72,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 57,
+      "start": 6.360714,
+      "end": 6.596429,
+      "duration": 0.235714,
+      "velocity": 72,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 43,
+      "start": 6.628571,
+      "end": 6.864286,
+      "duration": 0.235714,
+      "velocity": 88,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 50,
+      "start": 6.896429,
+      "end": 7.132143,
+      "duration": 0.235714,
+      "velocity": 72,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 55,
+      "start": 7.164286,
+      "end": 7.4,
+      "duration": 0.235714,
+      "velocity": 72,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 59,
+      "start": 7.432143,
+      "end": 7.667857,
+      "duration": 0.235714,
+      "velocity": 72,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 62,
+      "start": 7.7,
+      "end": 7.935714,
+      "duration": 0.235714,
+      "velocity": 88,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 67,
+      "start": 7.967857,
+      "end": 8.203571,
+      "duration": 0.235714,
+      "velocity": 72,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 62,
+      "start": 8.235714,
+      "end": 8.471429,
+      "duration": 0.235714,
+      "velocity": 72,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 59,
+      "start": 8.503571,
+      "end": 8.739286,
+      "duration": 0.235714,
+      "velocity": 72,
+      "voice": 0,
+      "flags": []
+    }
+  ],
+  "metadata": {
+    "ground_truth": "synthetic_additive_piano",
+    "expected_voice_count": 1
+  }
+}

@@ -21,10 +21,25 @@
 
 它输出未经量化的原始 MIDI（默认）与可选量化 MIDI，包含多音高活动检测、
 Basic Pitch ONNX（高精度）/ 内置 CQT 谐波 KL-NMF（快速）、独立起音与可变速
-节拍/Tempo Map、泛音证据过滤、声部归属、MIDI 回读验证、模型断点续传下载与
-SHA256 校验。完整算法、参数、真实 GuitarSet 与合成基准结果、限制见
+节拍/Tempo Map、泛音证据过滤、声部归属、**可选误识别清理（关闭/轻度/中度，
+默认轻度）**、MIDI 回读验证、模型断点续传下载与 SHA256 校验。清理只生成
+单独的 `cleaned.mid`、`notes_cleaned.json/csv` 与 `cleanup_report.json`（含
+清理前后音符数和每个被过滤音符的音高/时间/置信度/原因）；`raw.mid` 与原始
+节奏、量化行为保持不变，疑似但证据不足的音符只加诊断标记不删除。完整算法、
+参数、真实 GuitarSet 与合成基准结果、限制见
 [docs/transcription_engine.md](docs/transcription_engine.md)；
 模型/数据许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+**第三阶段新增（不改变默认配置与识别/清理基线）**：结果页新增“清理结果 A/B 验证”
+（同一音源、同一次识别生成原始/off、light、medium 三份结果），对比音符数、声部数、
+音域与时长分布，逐条显示被过滤音符的时间/音高/原因，支持同一钢琴音色渲染三份 MIDI
+试听，以及直接试听被过滤音符对应的原始音频局部片段；A/B 产物只写入独立 `ab/`
+目录，不覆盖 `raw.mid`。命令行可用
+`.\.venv\Scripts\python.exe -m transcription_engine ab <音频> --output-dir outputs\ab_demo`
+或 `python -m transcription_engine piano-benchmark --suite all --output-dir outputs\piano_regression`
+运行钢琴专项回归（10 类确定性合成钢琴 + 3 段真实 MAESTRO/ASAP 标注录音，合成与真实
+分组统计、绝不混算）。报告见 [钢琴专项回归报告](docs/benchmarks/piano_regression_report.md)
+与 [A/B 示例](docs/benchmarks/cleanup_ab_piano_256s_example.json)。
 
 > 已测真实数据只有两段 GuitarSet 木吉他（solo/comp），不是商业多乐器混音；
 > 合成标注基准很高，但真实 comp 的音符 F1 为 0.772、Beat F1 为 0.536。
@@ -102,8 +117,9 @@ beat_this 权重位置：
 | `tools/` | 基准与真实 GuitarSet 小夹具下载工具 |
 | `models/` | 统一模型缓存（含官方 Basic Pitch ONNX 及许可文件） |
 | `benchmark_data/guitarset/` | CC BY 4.0 的真实 GuitarSet 小夹具与标注 |
+| `benchmark_data/piano/` | 钢琴专项数据：10 类合成标准 MIDI 标注（`synthetic/`）与 3 段 CC BY-NC-SA 4.0 真实 MAESTRO/ASAP 夹具（`real/`），分组不混算 |
 | `docs/transcription_engine.md` | 新引擎架构、运行、结果与已知限制 |
-| `docs/benchmarks/` | 本轮合成/真实标注基准报告（可复查指标与硬件快照） |
+| `docs/benchmarks/` | 合成/真实标注基准、误识别清理回归、钢琴专项回归与 A/B 示例报告 |
 | `quality_analysis.py` | MIDI 质量诊断与音频辅助分析 |
 | `guitar_tab.py` | MIDI / MusicXML 转吉他六线谱 |
 | `render_wav.py` | 加法合成渲染器（研究脚本共用） |
@@ -143,7 +159,19 @@ beat_this 权重位置：
 
 ### 版本记录
 
+- **2.0.0-alpha.1（第三阶段清理 A/B 验证与钢琴专项回归）**：新增单次识别的
+  off/light/medium A/B 统计、独立变体 MIDI、同音色三份 MIDI 试听渲染、被过滤音符
+  局部源音频切片与 UI/CLI 入口；新增 10 类合成钢琴（标准 MIDI 标注）与 3 段真实
+  MAESTRO/ASAP 钢琴录音回归（合成/真实分开报告，不混算）；新增缺音频证据时保留并
+  标记 `suspect_*` 的安全门。默认 `cleanup_mode=light`、阈值、节拍/量化/清理规则与
+  `cleanup_report.json` 格式不变；141 项自动测试全部通过。真实组实测默认 `light`
+  仍误删 1 个已匹配极短弱起音、`medium` 误删 3 个（详见报告已知局限），未改基线。
 - **v1.2.1（core）**：只保留音频转 MIDI、质量检测、吉他六线谱三个页面；移除双 MIDI 对照、局部对齐与重扒。源码通过语法编译；构建环境没有 Streamlit，未做 Windows 端到端实测。
+- **2.0.0-alpha.1（第二阶段误识别清理优化）**：新增可选误识别清理强度
+  关闭/轻度/中度（默认轻度），结合置信度、CQT 基频能量、起音激活与声部连续性
+  保守诊断，疑似音符加 `suspect_*` 标记，原始 `raw.mid` 与节奏不变，清理版
+  `cleaned.mid` 单独导出；报告清理前后数量与逐音过滤原因。114 项测试通过；
+  13 个标注回归用例召回率变化 0。
 - **2.0.0-alpha.1（独立引擎新增）**：新增 `transcription_engine/` 独立流水线与
   Streamlit 新版标签页；旧版 `app.py` MuScriptor 路径、质量检测、六线谱保留；
   105 项自动测试通过；合成 11 用例 Note F1 均值 0.990（高精度）/0.839（快速）；

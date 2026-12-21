@@ -37,6 +37,7 @@ from .event_fusion import fuse_note_events
 from .midi_export import export_midi
 from .midi_validation import validate_midi
 from .model_manager import BASIC_PITCH_ONNX, ModelManager, DownloadProgress
+from .note_cleanup import cleanup_notes
 from .note_detection import decode_from_analysis
 from .onset_detection import combine_onset_envelopes, detect_onsets
 from .pitch_detection import create_pitch_backend
@@ -47,11 +48,15 @@ from .voice_assignment import assign_voices, compute_note_timbres
 
 GENERATED_OUTPUT_NAMES = (
     "raw.mid",
+    "cleaned.mid",
     "quantized.mid",
     "notes_raw.json",
     "notes_raw.csv",
+    "notes_cleaned.json",
+    "notes_cleaned.csv",
     "notes_quantized.json",
     "notes_quantized.csv",
+    "cleanup_report.json",
     "beats.csv",
     "diagnostics.json",
     "result.json",
@@ -477,13 +482,72 @@ class TranscriptionEngine:
                     f"归属歧义 {voice_diag['ambiguous_notes']}",
                 )
 
+            # 10b. Conservative misrecognition cleanup (separate copy only) --
+            current_stage = "cleanup"
+            with recorder.stage("cleanup", "误识别清理（独立清理版）") as details:
+                emit(
+                    "cleanup",
+                    "误识别清理",
+                    0.87,
+                    f"清理强度：{config.cleanup_mode.value}（原始音符与 raw.mid 不改动）",
+                )
+                cleanup_result = cleanup_notes(
+                    voiced_notes,
+                    config=config,
+                    mode=config.cleanup_mode,
+                    fundamental_energy=analysis.fundamental_energy,
+                    energy_times=analysis.times,
+                    onset_analysis=onsets,
+                    pitch_onset_activations=analysis.onset_activations,
+                    pitch_times=analysis.times,
+                )
+                cleaned_notes = (
+                    cleanup_result.notes if cleanup_result.report.applied else None
+                )
+                cleanup_report = cleanup_result.report
+                # Keep read-only references to the same evidence grids so the
+                # A/B view can re-evaluate off/light/medium on this exact
+                # transcription without re-running recognition or changing
+                # raw notes.  These arrays are not serialised to result.json.
+                cleanup_evidence = {
+                    "notes": list(voiced_notes),
+                    "fundamental_energy": analysis.fundamental_energy,
+                    "energy_times": analysis.times,
+                    "onset_analysis": onsets,
+                    "pitch_onset_activations": analysis.onset_activations,
+                    "pitch_times": analysis.times,
+                }
+                details.update(
+                    {
+                        "mode": cleanup_report.mode,
+                        "applied": cleanup_report.applied,
+                        "before_count": cleanup_report.before_count,
+                        "after_count": cleanup_report.after_count,
+                        "removed_count": cleanup_report.removed_count,
+                        "suspect_marked_count": cleanup_report.suspect_marked_count,
+                        "removed_by_code": cleanup_report.removed_by_code,
+                        "marked_by_code": cleanup_report.marked_by_code,
+                        "thresholds": cleanup_report.thresholds,
+                    }
+                )
+                emit(
+                    "cleanup",
+                    "误识别清理",
+                    0.885,
+                    (
+                        f"清理前 {cleanup_report.before_count} → 清理后 "
+                        f"{cleanup_report.after_count}，过滤 {cleanup_report.removed_count}，"
+                        f"疑似标记保留 {cleanup_report.suspect_marked_count}"
+                    ),
+                )
+
             # 11. Optional quantization -------------------------------------
             current_stage = "quantization"
             with recorder.stage("quantization", "可选节奏网格量化") as details:
                 emit(
                     "quantization",
                     "可选节奏网格量化",
-                    0.87,
+                    0.89,
                     "量化关闭：仅输出原始时间"
                     if config.quantization.value == "off"
                     else f"按 {config.quantization.value} / {config.rhythm_grid.value} 生成副本",
@@ -522,10 +586,12 @@ class TranscriptionEngine:
                 else None
             )
 
-            # 12. Export raw/quantized MIDI + sidecars ----------------------
+            # 12. Export raw/cleaned/quantized MIDI + sidecars --------------
             current_stage = "export"
             raw_export = None
+            cleaned_export = None
             quant_export = None
+            cleanup_report_path = None
             with recorder.stage("export", "MIDI 与结果导出") as details:
                 emit(
                     "export",
@@ -564,6 +630,38 @@ class TranscriptionEngine:
                     beats_csv = out / "beats.csv"
                     atomic_write_text(beats_csv, _beat_csv_text(beat_grid))
                     files["beats_csv"] = str(beats_csv)
+                if cleaned_notes is not None and cleanup_report.applied:
+                    cleaned_json = out / "notes_cleaned.json"
+                    cleaned_csv = out / "notes_cleaned.csv"
+                    cleaned_midi = out / "cleaned.mid"
+                    cleanup_report_path = out / "cleanup_report.json"
+                    write_json(
+                        cleaned_json,
+                        [
+                            {
+                                **note.to_dict(),
+                                "duration": round(note.duration, 6),
+                            }
+                            for note in cleaned_notes
+                        ],
+                    )
+                    write_notes_csv(cleaned_csv, cleaned_notes)
+                    write_json(cleanup_report_path, cleanup_report.to_dict())
+                    cleaned_export = export_midi(
+                        cleaned_midi,
+                        cleaned_notes,
+                        beat_grid,
+                        quantized=False,
+                        marker="cleaned_unquantized",
+                    )
+                    files.update(
+                        {
+                            "notes_cleaned_json": str(cleaned_json),
+                            "notes_cleaned_csv": str(cleaned_csv),
+                            "cleanup_report_json": str(cleanup_report_path),
+                            "cleaned_midi": str(cleaned_midi),
+                        }
+                    )
                 if quantized_notes is not None and quant_report is not None:
                     quant_json = out / "notes_quantized.json"
                     quant_csv = out / "notes_quantized.csv"
@@ -599,6 +697,12 @@ class TranscriptionEngine:
                 details.update(
                     {
                         "raw_midi": raw_export.to_dict(),
+                        "cleaned_midi": (
+                            cleaned_export.to_dict() if cleaned_export else None
+                        ),
+                        "cleanup_report": (
+                            str(cleanup_report_path) if cleanup_report_path else None
+                        ),
                         "quantized_midi": quant_export.to_dict() if quant_export else None,
                     }
                 )
@@ -607,6 +711,11 @@ class TranscriptionEngine:
                     "MIDI 与结果导出",
                     0.96,
                     f"原始 MIDI {raw_export.track_count} 轨 / {raw_export.note_count} 音符"
+                    + (
+                        f" + 清理版 MIDI {cleaned_export.note_count} 音符"
+                        if cleaned_export
+                        else ""
+                    )
                     + (" + 量化 MIDI" if quant_export else ""),
                 )
 
@@ -630,6 +739,18 @@ class TranscriptionEngine:
                     raise MidiValidationError(
                         "原始 MIDI 回读验证失败: " + "; ".join(raw_report.errors)
                     )
+                if cleaned_export is not None and cleaned_notes is not None:
+                    cleaned_report_valid = validate_midi(
+                        cleaned_export.path,
+                        cleaned_notes,
+                        expected_channel_by_voice=cleaned_export.channel_by_voice,
+                    )
+                    validations.append(cleaned_report_valid)
+                    if not cleaned_report_valid.valid:
+                        raise MidiValidationError(
+                            "清理版 MIDI 回读验证失败: "
+                            + "; ".join(cleaned_report_valid.errors)
+                        )
                 if quant_export is not None and quantized_notes is not None:
                     quant_report_valid = validate_midi(
                         quant_export.path,
@@ -680,9 +801,11 @@ class TranscriptionEngine:
                 "beats": beat_grid.to_dict() if beat_grid is not None else None,
                 "fusion": fusion.diagnostics,
                 "voice_assignment": voice_diag,
+                "cleanup": cleanup_report.to_dict(),
                 "quantization": quant_report.to_dict() if quant_report else None,
                 "exports": [
                     raw_export.to_dict(),
+                    *([cleaned_export.to_dict()] if cleaned_export else []),
                     *([quant_export.to_dict()] if quant_export else []),
                 ],
                 "validation": [report.to_dict() for report in validations],
@@ -711,6 +834,9 @@ class TranscriptionEngine:
                 quantization=quant_report,
                 stages=list(stages),
                 diagnostics=diagnostics,
+                cleaned_notes=cleaned_notes,
+                cleanup=cleanup_report,
+                cleanup_evidence=cleanup_evidence,
             )
             result_path = out / "result.json"
             files["result_json"] = str(result_path)

@@ -327,10 +327,20 @@ class TranscriptionResult:
     quantization: QuantizationReport | None
     stages: list[StageReport]
     diagnostics: dict[str, Any]
+    cleaned_notes: list[NoteEvent] | None = None
+    cleanup: Any | None = None
+    # Non-serialised in-memory evidence (analysis grids + onset analysis) used
+    # for non-destructive cleanup A/B comparison of the same transcription.
+    # It is intentionally excluded from ``to_dict`` / result.json.
+    cleanup_evidence: dict[str, Any] | None = None
 
     @property
     def raw_midi(self) -> str | None:
         return self.files.get("raw_midi")
+
+    @property
+    def cleaned_midi(self) -> str | None:
+        return self.files.get("cleaned_midi")
 
     @property
     def quantized_midi(self) -> str | None:
@@ -346,13 +356,22 @@ class TranscriptionResult:
             "beat_grid": self.beat_grid.to_dict() if self.beat_grid else None,
             "onset_analysis": self.onset_analysis.summary() if self.onset_analysis else None,
             "quantization": self.quantization.to_dict() if self.quantization else None,
+            "cleanup": self.cleanup.to_dict() if self.cleanup is not None else None,
             "validation": [item.to_dict() for item in self.validation],
             "stages": [item.to_dict() for item in self.stages],
             "diagnostics": self.diagnostics,
             "note_count": len(self.notes),
+            "cleaned_note_count": (
+                len(self.cleaned_notes) if self.cleaned_notes is not None else len(self.notes)
+            ),
         }
         if include_notes:
             payload["notes"] = [note.to_dict() for note in self.notes]
+            payload["cleaned_notes"] = (
+                [note.to_dict() for note in self.cleaned_notes]
+                if self.cleaned_notes is not None
+                else None
+            )
             payload["quantized_notes"] = (
                 [note.to_dict() for note in self.quantized_notes]
                 if self.quantized_notes is not None

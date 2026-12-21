@@ -57,8 +57,24 @@ def test_new_engine_streamlit_tab_runs_and_shows_outputs(project_root, tmp_path)
         assert (task / "score" / "result.json").is_file()
         assert (task / "engine_results.zip").is_file()
         assert (task / "score" / "notes_raw.json").is_file()
+        assert (task / "score" / "cleaned.mid").is_file()
+        assert (task / "score" / "cleanup_report.json").is_file()
+        ab_dir = task / "score" / "ab"
+        assert (ab_dir / "raw_off.mid").is_file()
+        assert (ab_dir / "cleaned_light.mid").is_file()
+        assert (ab_dir / "cleaned_medium.mid").is_file()
+        assert (ab_dir / "ab_report.json").is_file()
+        for mode in ("off", "light", "medium"):
+            assert (ab_dir / "rendered" / f"rendered_{mode}.wav").is_file()
+        assert (ab_dir / "raw_off.mid").read_bytes() == (task / "score" / "raw.mid").read_bytes()
+        cleanup_select = next(
+            widget for widget in at.selectbox if widget.key == "new_engine_cleanup"
+        )
+        assert cleanup_select.value == "轻度"
         assert any("新版独立引擎扒谱完成" in item.label for item in at.status)
         assert len(at.download_button) >= 2
+        # Three shared-source render players plus local filtered-note players.
+        assert len(at.get("audio")) >= 3
     finally:
         if task.exists() and str(task.resolve()).startswith(str((project_root / "outputs").resolve())):
             shutil.rmtree(task, ignore_errors=True)

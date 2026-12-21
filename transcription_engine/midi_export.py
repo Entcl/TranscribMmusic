@@ -113,6 +113,7 @@ def export_midi(
     quantized: bool = False,
     programs: dict[int, int] | None = None,
     ticks_per_beat: int = TICKS_PER_BEAT,
+    marker: str | None = None,
 ) -> MidiExportResult:
     """Write a type-1 MIDI file with a conductor track and one track per voice.
 
@@ -201,7 +202,11 @@ def export_midi(
                 len(tempo_events) + 2,
                 mido.MetaMessage(
                     "marker",
-                    text="quantized" if quantized else "raw_unquantized",
+                    text=(
+                        str(marker)
+                        if marker is not None
+                        else ("quantized" if quantized else "raw_unquantized")
+                    ),
                     time=0,
                 ),
             )

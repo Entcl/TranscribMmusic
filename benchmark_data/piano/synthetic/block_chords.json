@@ -1,0 +1,306 @@
+{
+  "case": "block_chords",
+  "category": "block_chords",
+  "title": "多音和弦",
+  "description": "96 BPM，每两拍一次三至五音同时起音的和弦进行，含转位与七和弦。",
+  "synthetic_ground_truth": true,
+  "ground_truth_source": "deterministic additive piano synthesis with exact generated labels",
+  "duration_s": 10.325,
+  "sample_rate": 22050,
+  "beat_times": [
+    0.2,
+    0.825,
+    1.45,
+    2.075,
+    2.7,
+    3.325,
+    3.95,
+    4.575,
+    5.2,
+    5.825,
+    6.45,
+    7.075,
+    7.7,
+    8.325,
+    8.95,
+    9.575,
+    10.2
+  ],
+  "pedal_events": [],
+  "notes": [
+    {
+      "pitch": 60,
+      "start": 0.2,
+      "end": 1.275,
+      "duration": 1.075,
+      "velocity": 76,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 64,
+      "start": 0.2,
+      "end": 1.275,
+      "duration": 1.075,
+      "velocity": 76,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 67,
+      "start": 0.2,
+      "end": 1.275,
+      "duration": 1.075,
+      "velocity": 78,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 57,
+      "start": 1.45,
+      "end": 2.525,
+      "duration": 1.075,
+      "velocity": 80,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 60,
+      "start": 1.45,
+      "end": 2.525,
+      "duration": 1.075,
+      "velocity": 80,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 64,
+      "start": 1.45,
+      "end": 2.525,
+      "duration": 1.075,
+      "velocity": 80,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 53,
+      "start": 2.7,
+      "end": 3.775,
+      "duration": 1.075,
+      "velocity": 84,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 57,
+      "start": 2.7,
+      "end": 3.775,
+      "duration": 1.075,
+      "velocity": 84,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 60,
+      "start": 2.7,
+      "end": 3.775,
+      "duration": 1.075,
+      "velocity": 84,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 65,
+      "start": 2.7,
+      "end": 3.775,
+      "duration": 1.075,
+      "velocity": 84,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 55,
+      "start": 3.95,
+      "end": 5.025,
+      "duration": 1.075,
+      "velocity": 88,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 59,
+      "start": 3.95,
+      "end": 5.025,
+      "duration": 1.075,
+      "velocity": 88,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 62,
+      "start": 3.95,
+      "end": 5.025,
+      "duration": 1.075,
+      "velocity": 88,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 67,
+      "start": 3.95,
+      "end": 5.025,
+      "duration": 1.075,
+      "velocity": 90,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 62,
+      "start": 5.2,
+      "end": 6.275,
+      "duration": 1.075,
+      "velocity": 76,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 65,
+      "start": 5.2,
+      "end": 6.275,
+      "duration": 1.075,
+      "velocity": 76,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 69,
+      "start": 5.2,
+      "end": 6.275,
+      "duration": 1.075,
+      "velocity": 78,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 60,
+      "start": 6.45,
+      "end": 7.525,
+      "duration": 1.075,
+      "velocity": 80,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 64,
+      "start": 6.45,
+      "end": 7.525,
+      "duration": 1.075,
+      "velocity": 80,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 67,
+      "start": 6.45,
+      "end": 7.525,
+      "duration": 1.075,
+      "velocity": 82,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 72,
+      "start": 6.45,
+      "end": 7.525,
+      "duration": 1.075,
+      "velocity": 82,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 57,
+      "start": 7.7,
+      "end": 8.775,
+      "duration": 1.075,
+      "velocity": 84,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 60,
+      "start": 7.7,
+      "end": 8.775,
+      "duration": 1.075,
+      "velocity": 84,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 64,
+      "start": 7.7,
+      "end": 8.775,
+      "duration": 1.075,
+      "velocity": 84,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 69,
+      "start": 7.7,
+      "end": 8.775,
+      "duration": 1.075,
+      "velocity": 86,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 48,
+      "start": 8.95,
+      "end": 10.025,
+      "duration": 1.075,
+      "velocity": 88,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 55,
+      "start": 8.95,
+      "end": 10.025,
+      "duration": 1.075,
+      "velocity": 88,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 60,
+      "start": 8.95,
+      "end": 10.025,
+      "duration": 1.075,
+      "velocity": 88,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 64,
+      "start": 8.95,
+      "end": 10.025,
+      "duration": 1.075,
+      "velocity": 88,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 67,
+      "start": 8.95,
+      "end": 10.025,
+      "duration": 1.075,
+      "velocity": 90,
+      "voice": 0,
+      "flags": []
+    }
+  ],
+  "metadata": {
+    "ground_truth": "synthetic_additive_piano",
+    "expected_voice_count": 5
+  }
+}

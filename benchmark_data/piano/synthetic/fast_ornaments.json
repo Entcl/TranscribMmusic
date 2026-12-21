@@ -1,0 +1,272 @@
+{
+  "case": "fast_ornaments",
+  "category": "fast_ornaments",
+  "title": "快速装饰音",
+  "description": "104 BPM，装饰音测试：60–65 ms 倚音/回音/短颤音（14 个装饰音）与正常旋律音混合；默认最短音符仍为 50 ms。",
+  "synthetic_ground_truth": true,
+  "ground_truth_source": "deterministic additive piano synthesis with exact generated labels",
+  "duration_s": 6.33,
+  "sample_rate": 22050,
+  "beat_times": [
+    0.2,
+    0.776923,
+    1.353846,
+    1.930769,
+    2.507692,
+    3.084615,
+    3.661538,
+    4.238462,
+    4.815385,
+    5.392308,
+    5.969231
+  ],
+  "pedal_events": [],
+  "notes": [
+    {
+      "pitch": 72,
+      "start": 0.2,
+      "end": 0.62,
+      "duration": 0.42,
+      "velocity": 90,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 74,
+      "start": 0.66,
+      "end": 1.08,
+      "duration": 0.42,
+      "velocity": 88,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 77,
+      "start": 1.1,
+      "end": 1.16,
+      "duration": 0.06,
+      "velocity": 78,
+      "voice": 0,
+      "flags": [
+        "ornament"
+      ]
+    },
+    {
+      "pitch": 79,
+      "start": 1.17,
+      "end": 1.72,
+      "duration": 0.55,
+      "velocity": 92,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 81,
+      "start": 2.2,
+      "end": 2.265,
+      "duration": 0.065,
+      "velocity": 88,
+      "voice": 0,
+      "flags": [
+        "ornament"
+      ]
+    },
+    {
+      "pitch": 79,
+      "start": 2.27,
+      "end": 2.335,
+      "duration": 0.065,
+      "velocity": 80,
+      "voice": 0,
+      "flags": [
+        "ornament"
+      ]
+    },
+    {
+      "pitch": 77,
+      "start": 2.34,
+      "end": 2.405,
+      "duration": 0.065,
+      "velocity": 80,
+      "voice": 0,
+      "flags": [
+        "ornament"
+      ]
+    },
+    {
+      "pitch": 79,
+      "start": 2.41,
+      "end": 2.7,
+      "duration": 0.29,
+      "velocity": 90,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 84,
+      "start": 3.2,
+      "end": 3.265,
+      "duration": 0.065,
+      "velocity": 84,
+      "voice": 0,
+      "flags": [
+        "ornament"
+      ]
+    },
+    {
+      "pitch": 86,
+      "start": 3.27,
+      "end": 3.335,
+      "duration": 0.065,
+      "velocity": 80,
+      "voice": 0,
+      "flags": [
+        "ornament"
+      ]
+    },
+    {
+      "pitch": 84,
+      "start": 3.34,
+      "end": 3.405,
+      "duration": 0.065,
+      "velocity": 84,
+      "voice": 0,
+      "flags": [
+        "ornament"
+      ]
+    },
+    {
+      "pitch": 86,
+      "start": 3.41,
+      "end": 3.475,
+      "duration": 0.065,
+      "velocity": 80,
+      "voice": 0,
+      "flags": [
+        "ornament"
+      ]
+    },
+    {
+      "pitch": 84,
+      "start": 3.48,
+      "end": 3.545,
+      "duration": 0.065,
+      "velocity": 84,
+      "voice": 0,
+      "flags": [
+        "ornament"
+      ]
+    },
+    {
+      "pitch": 86,
+      "start": 3.55,
+      "end": 3.615,
+      "duration": 0.065,
+      "velocity": 80,
+      "voice": 0,
+      "flags": [
+        "ornament"
+      ]
+    },
+    {
+      "pitch": 84,
+      "start": 3.62,
+      "end": 3.685,
+      "duration": 0.065,
+      "velocity": 84,
+      "voice": 0,
+      "flags": [
+        "ornament"
+      ]
+    },
+    {
+      "pitch": 86,
+      "start": 3.69,
+      "end": 3.755,
+      "duration": 0.065,
+      "velocity": 80,
+      "voice": 0,
+      "flags": [
+        "ornament"
+      ]
+    },
+    {
+      "pitch": 84,
+      "start": 3.76,
+      "end": 4.02,
+      "duration": 0.26,
+      "velocity": 84,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 79,
+      "start": 4.4,
+      "end": 4.7,
+      "duration": 0.3,
+      "velocity": 88,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 76,
+      "start": 4.72,
+      "end": 4.785,
+      "duration": 0.065,
+      "velocity": 78,
+      "voice": 0,
+      "flags": [
+        "ornament"
+      ]
+    },
+    {
+      "pitch": 74,
+      "start": 4.79,
+      "end": 4.855,
+      "duration": 0.065,
+      "velocity": 78,
+      "voice": 0,
+      "flags": [
+        "ornament"
+      ]
+    },
+    {
+      "pitch": 72,
+      "start": 4.86,
+      "end": 5.4,
+      "duration": 0.54,
+      "velocity": 88,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 67,
+      "start": 5.45,
+      "end": 6.05,
+      "duration": 0.6,
+      "velocity": 86,
+      "voice": 0,
+      "flags": []
+    }
+  ],
+  "metadata": {
+    "ground_truth": "synthetic_additive_piano",
+    "ornament_note_count": 14,
+    "ornament_durations_ms": [
+      60.0,
+      65.0,
+      65.0,
+      65.0,
+      65.0,
+      65.0,
+      65.0,
+      65.0,
+      65.0,
+      65.0,
+      65.0,
+      65.0,
+      65.0,
+      65.0
+    ]
+  }
+}

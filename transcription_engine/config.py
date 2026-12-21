@@ -36,6 +36,14 @@ class RhythmGrid(str, Enum):
     TRIPLET = "triplet"
 
 
+class CleanupMode(str, Enum):
+    """Conservative post-processing strength for likely spurious notes."""
+
+    OFF = "off"
+    LIGHT = "light"
+    MEDIUM = "medium"
+
+
 GRID_SUBDIVISIONS: dict[RhythmGrid, int | None] = {
     RhythmGrid.AUTO: None,
     RhythmGrid.QUARTER: 1,
@@ -68,6 +76,7 @@ class TranscriptionConfig:
     manual_bpm: float | None = None
     quantization: QuantizationMode = QuantizationMode.OFF
     rhythm_grid: RhythmGrid = RhythmGrid.AUTO
+    cleanup_mode: CleanupMode = CleanupMode.LIGHT
     pitch_confidence_threshold: float = 0.5
     min_note_duration_s: float = 0.05
     voice_count: int | None = None
@@ -86,6 +95,7 @@ class TranscriptionConfig:
             "beat_mode": BeatMode,
             "quantization": QuantizationMode,
             "rhythm_grid": RhythmGrid,
+            "cleanup_mode": CleanupMode,
         }
         for name, enum in one_d.items():
             value = getattr(self, name)

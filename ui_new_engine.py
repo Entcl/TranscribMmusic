@@ -17,6 +17,7 @@ import streamlit as st
 
 from transcription_engine import (
     BeatMode,
+    CleanupMode,
     QuantizationMode,
     RecognitionMode,
     RhythmGrid,
@@ -25,6 +26,7 @@ from transcription_engine import (
 from transcription_engine.errors import StageExecutionError, TranscriptionEngineError
 from transcription_engine.model_manager import BASIC_PITCH_ONNX, ModelManager
 from transcription_engine.pipeline import run_pipeline
+from transcription_engine.ab_compare import generate_cleanup_ab
 
 _MODEL_LABELS = {
     "高精度（Basic Pitch ONNX）": RecognitionMode.HIGH_ACCURACY,
@@ -42,6 +44,11 @@ _GRID_LABELS = {
     "1/8": RhythmGrid.EIGHTH,
     "1/16": RhythmGrid.SIXTEENTH,
     "三连音": RhythmGrid.TRIPLET,
+}
+_CLEANUP_LABELS = {
+    "关闭": CleanupMode.OFF,
+    "轻度": CleanupMode.LIGHT,
+    "中度": CleanupMode.MEDIUM,
 }
 _DEVICE_LABELS = {
     "自动（优先 CUDA，不可用/不足时回退 CPU）": "auto",
@@ -75,7 +82,7 @@ def _zip_results(task_dir: Path, result_files: dict[str, str] | None = None) -> 
 
 def _render_result(result, task_dir: Path) -> None:
     cols = st.columns(4)
-    cols[0].metric("音符", len(result.notes))
+    cols[0].metric("音符（原始）", len(result.notes))
     cols[1].metric("声部", len({note.voice for note in result.notes}))
     cols[2].metric(
         "BPM",
@@ -83,6 +90,67 @@ def _render_result(result, task_dir: Path) -> None:
     )
     elapsed = result.diagnostics.get("elapsed_s", result.stages[-1].duration_s if result.stages else 0)
     cols[3].metric("耗时", f"{elapsed:.2f} s")
+
+    cleanup = getattr(result, "cleanup", None)
+    if cleanup is not None:
+        if cleanup.applied:
+            st.caption(
+                f"误识别清理（{cleanup.mode}）：清理前 {cleanup.before_count} → "
+                f"清理后 {cleanup.after_count} 个音符；过滤 {cleanup.removed_count}，"
+                f"疑似标记保留 {cleanup.suspect_marked_count}。"
+                "原始音符与原始 MIDI 未被修改，清理版单独导出。"
+            )
+            if cleanup.filtered_notes:
+                with st.expander(
+                    f"被过滤音符明细（{len(cleanup.filtered_notes)}）", expanded=True
+                ):
+                    st.dataframe(
+                        pd.DataFrame(
+                            [
+                                {
+                                    "pitch": item["pitch"],
+                                    "start_s": round(item["start"], 4),
+                                    "end_s": round(item["end"], 4),
+                                    "confidence": round(item["confidence"], 3),
+                                    "voice": item["voice"],
+                                    "codes": " | ".join(item.get("codes", [])),
+                                    "reason": item["reason"],
+                                }
+                                for item in cleanup.filtered_notes
+                            ]
+                        ),
+                        hide_index=True,
+                        height=220,
+                    )
+            if cleanup.marked_notes:
+                with st.expander(
+                    f"疑似但保留的音符（{len(cleanup.marked_notes)}，仅诊断标记）"
+                ):
+                    st.dataframe(
+                        pd.DataFrame(
+                            [
+                                {
+                                    "pitch": item["pitch"],
+                                    "start_s": round(item["start"], 4),
+                                    "end_s": round(item["end"], 4),
+                                    "confidence": round(item["confidence"], 3),
+                                    "voice": item["voice"],
+                                    "codes": " | ".join(item.get("codes", [])),
+                                    "reason": item["reason"],
+                                }
+                                for item in cleanup.marked_notes
+                            ]
+                        ),
+                        hide_index=True,
+                        height=220,
+                    )
+        else:
+            st.caption(
+                f"误识别清理：关闭（清理前 {cleanup.before_count} → "
+                f"清理后 {cleanup.after_count} 个音符）"
+            )
+
+    _render_cleanup_ab(result)
 
     if result.beat_grid is not None:
         label = "固定速度" if result.beat_grid.steady else "检测到速度变化（写入 Tempo Map）"
@@ -124,7 +192,13 @@ def _render_result(result, task_dir: Path) -> None:
         st.warning("没有识别出音符；可尝试降低音高置信度阈值或检查音频。")
 
     for validation in result.validation:
-        kind = "量化 MIDI" if "quantized" in Path(validation.path).name else "原始 MIDI"
+        name = Path(validation.path).name
+        if "quantized" in name:
+            kind = "量化 MIDI"
+        elif "cleaned" in name:
+            kind = "清理版 MIDI"
+        else:
+            kind = "原始 MIDI"
         if validation.valid:
             st.success(
                 f"{kind} 回读验证通过：{validation.note_count} 个音符、{validation.track_count} 个轨道"
@@ -135,10 +209,13 @@ def _render_result(result, task_dir: Path) -> None:
         st.warning(warning)
 
     buttons = [
-        ("下载原始（未量化）MIDI", "raw_midi", "audio/midi", "raw.mid"),
+        ("下载原始（未清理、未量化）MIDI", "raw_midi", "audio/midi", "raw.mid"),
+        ("下载清理版（未量化）MIDI", "cleaned_midi", "audio/midi", "cleaned.mid"),
         ("下载量化 MIDI", "quantized_midi", "audio/midi", "quantized.mid"),
+        ("下载清理报告 JSON", "cleanup_report_json", "application/json", "cleanup_report.json"),
+        ("下载清理后音符 CSV", "notes_cleaned_csv", "text/csv", "notes_cleaned.csv"),
         ("下载结果 JSON", "result_json", "application/json", "result.json"),
-        ("下载音符 CSV", "notes_raw_csv", "text/csv", "notes_raw.csv"),
+        ("下载原始音符 CSV", "notes_raw_csv", "text/csv", "notes_raw.csv"),
         ("下载诊断 JSON", "diagnostics_json", "application/json", "diagnostics.json"),
     ]
     columns = st.columns(3)
@@ -185,6 +262,131 @@ def _render_result(result, task_dir: Path) -> None:
     st.caption(
         "说明：Basic Pitch 官方建议单乐器混音；对商业歌曲、密集多乐器混音和声部归属，"
         "结果只是推断。请用未量化 MIDI 对照原音频复核。"
+    )
+
+
+def _render_cleanup_ab(result) -> None:
+    """Show non-destructive raw/off, light and medium comparison for this run."""
+
+    evidence = getattr(result, "cleanup_evidence", None)
+    if not evidence:
+        return
+    st.markdown("#### 清理结果 A/B 验证（原始 / light / medium）")
+    cache_key = (
+        f"cleanup_ab_bundle::{result.output_dir}::"
+        f"{result.diagnostics.get('created_at', '')}"
+    )
+    bundle = st.session_state.get(cache_key)
+    if bundle is None:
+        try:
+            bundle = generate_cleanup_ab(
+                result,
+                output_dir=Path(result.output_dir) / "ab",
+                source_audio_path=result.input_path,
+                render_audio=True,
+                extract_clips=True,
+                overwrite=True,
+            )
+            st.session_state[cache_key] = bundle
+        except Exception as exc:
+            st.warning(f"清理 A/B 对照生成失败：{type(exc).__name__}: {exc}")
+            return
+    report = bundle["report"]
+    rows = []
+    for mode in ("off", "light", "medium"):
+        item = report["modes"][mode]
+        stats = item["stats"]
+        pitch_range = stats["pitch_range"]
+        duration = stats["duration_s"]
+        rows.append(
+            {
+                "模式": item["label"],
+                "音符数": stats["note_count"],
+                "声部数": stats["voice_count"],
+                "音域": (
+                    f"{pitch_range['min_name']}–{pitch_range['max_name']} "
+                    f"(MIDI {pitch_range['min']}–{pitch_range['max']})"
+                    if pitch_range["min"] is not None
+                    else "—"
+                ),
+                "时长最小 (s)": duration["min"] if duration["min"] is not None else "—",
+                "时长中位 (s)": duration["median"] if duration["median"] is not None else "—",
+                "时长最大 (s)": duration["max"] if duration["max"] is not None else "—",
+                "时长 P10 / P90 (s)": (
+                    f"{duration['p10']} / {duration['p90']}"
+                    if duration["p10"] is not None
+                    else "—"
+                ),
+                "过滤": item["removed_count"],
+                "疑似标记保留": item["suspect_marked_count"],
+            }
+        )
+    st.dataframe(pd.DataFrame(rows), hide_index=True)
+    st.caption(
+        "A/B 三份试听由 raw_off.mid / cleaned_light.mid / cleaned_medium.mid 读取，"
+        "使用同一确定性钢琴音色渲染，仅用于对照听辨；不会修改或覆盖原始 MIDI。"
+        "被过滤音符的局部试听直接截取自上传播入的原始音频。"
+    )
+    columns = st.columns(3)
+    for index, mode in enumerate(("off", "light", "medium")):
+        rendered = bundle.get("rendered", {}).get(mode)
+        if rendered and Path(rendered["path"]).is_file():
+            with columns[index]:
+                st.caption(f"{report['modes'][mode]['label']} · 渲染试听")
+                st.audio(Path(rendered["path"]).read_bytes(), format="audio/wav")
+    for mode in ("light", "medium"):
+        item = report["modes"][mode]
+        filtered = item["filtered_notes"]
+        with st.expander(
+            f"{item['label']} 被过滤音符时间/音高/原因与局部音频（{len(filtered)}）",
+            expanded=bool(filtered),
+        ):
+            if not filtered:
+                st.caption("该模式没有过滤音符。")
+                continue
+            st.dataframe(
+                pd.DataFrame(
+                    [
+                        {
+                            "pitch": row["pitch"],
+                            "note": row["pitch_name"],
+                            "start_s": round(row["start"], 4),
+                            "end_s": round(row["end"], 4),
+                            "voice": row["voice"],
+                            "confidence": round(row["confidence"], 3),
+                            "codes": " | ".join(row.get("codes", [])),
+                            "reason": row["reason"],
+                        }
+                        for row in filtered
+                    ]
+                ),
+                hide_index=True,
+                height=min(320, 70 + 35 * len(filtered)),
+            )
+            for row in filtered:
+                clip = row.get("audition_clip")
+                if not clip:
+                    continue
+                clip_path = Path(bundle["output_dir"]) / clip["file"]
+                if clip_path.is_file():
+                    st.caption(
+                        f"{row['pitch_name']} (MIDI {row['pitch']}) · "
+                        f"{row['start']:.3f}–{row['end']:.3f}s · 局部源音频 "
+                        f"{clip['clip_start_s']:.3f}–{clip['clip_end_s']:.3f}s"
+                    )
+                    st.audio(clip_path.read_bytes(), format="audio/wav")
+    report_path = Path(bundle["report_path"])
+    if report_path.is_file():
+        st.download_button(
+            "下载清理 A/B 对照报告 JSON",
+            report_path.read_bytes(),
+            file_name="ab_report.json",
+            mime="application/json",
+            key=f"new_engine_ab_download_{Path(result.output_dir).name}",
+        )
+    st.caption(
+        f"A/B 产物目录：{bundle['output_dir']}（raw_off.mid / cleaned_light.mid / "
+        "cleaned_medium.mid 与 rendered/、clips/、ab_report.json）"
     )
 
 
@@ -277,6 +479,16 @@ def render_new_engine_tab(base_dir: Path, out_dir: Path) -> None:
             disabled=quant_label == "关闭",
             key="new_engine_grid",
         )
+        cleanup_label = st.selectbox(
+            "误识别清理强度",
+            list(_CLEANUP_LABELS),
+            index=1,
+            key="new_engine_cleanup",
+            help=(
+                "关闭/轻度/中度，默认轻度。只生成独立的清理版 MIDI 与报告，"
+                "不修改原始 MIDI 与节奏；疑似但证据不足的音符只标记不删除。"
+            ),
+        )
         threshold = st.slider(
             "音高置信度阈值",
             min_value=0.20,
@@ -353,6 +565,7 @@ def render_new_engine_tab(base_dir: Path, out_dir: Path) -> None:
                 manual_bpm=float(bpm) if beat_label == "手动" else None,
                 quantization=_QUANT_LABELS[quant_label],
                 rhythm_grid=_GRID_LABELS[grid_label],
+                cleanup_mode=_CLEANUP_LABELS[cleanup_label],
                 pitch_confidence_threshold=float(threshold),
                 min_note_duration_s=float(min_duration_ms) / 1000.0,
                 voice_count=int(voice_count) if voice_mode == "手动" else None,

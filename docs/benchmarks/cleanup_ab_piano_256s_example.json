@@ -1,0 +1,713 @@
+{
+  "report_type": "cleanup_ab_comparison",
+  "created_at": "2026-12-21T22:41:13+08:00",
+  "engine_version": "2.0.0-alpha.1",
+  "source": {
+    "input_path": "D:\\SOF\\TranscribMmusic\\outputs\\20261221_125657_new_-\\input.mp3",
+    "duration_s": 256.046122,
+    "pitch_backend": "basic_pitch_onnx"
+  },
+  "raw_equals_off": true,
+  "note": "off/原始结果与 raw.mid 完全一致；light/medium 仅从同一批原始音符中保守过滤，不改变保留音符的起止时间、音高、力度或声部；变体 MIDI 与试听音频均写入独立目录，不覆盖原始 MIDI。",
+  "modes": {
+    "off": {
+      "label": "原始 (off)",
+      "cleanup_mode": "off",
+      "applied": false,
+      "stats": {
+        "note_count": 637,
+        "voice_count": 4,
+        "voices": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "pitch_range": {
+          "min": 41,
+          "max": 84,
+          "min_name": "F2",
+          "max_name": "C6",
+          "semitones": 43
+        },
+        "duration_s": {
+          "min": 0.049134,
+          "max": 4.446621,
+          "mean": 0.567006,
+          "median": 0.406349,
+          "total": 361.182512,
+          "p10": 0.18576,
+          "p25": 0.2322,
+          "p75": 0.499229,
+          "p90": 1.052146
+        },
+        "duration_histogram": [
+          {
+            "label": "0–0.05s",
+            "lower_s": 0.0,
+            "upper_s": 0.05,
+            "count": 1
+          },
+          {
+            "label": "0.05–0.1s",
+            "lower_s": 0.05,
+            "upper_s": 0.1,
+            "count": 19
+          },
+          {
+            "label": "0.1–0.2s",
+            "lower_s": 0.1,
+            "upper_s": 0.2,
+            "count": 69
+          },
+          {
+            "label": "0.2–0.3s",
+            "lower_s": 0.2,
+            "upper_s": 0.3,
+            "count": 133
+          },
+          {
+            "label": "0.3–0.5s",
+            "lower_s": 0.3,
+            "upper_s": 0.5,
+            "count": 256
+          },
+          {
+            "label": "0.5–0.75s",
+            "lower_s": 0.5,
+            "upper_s": 0.75,
+            "count": 47
+          },
+          {
+            "label": "0.75–1s",
+            "lower_s": 0.75,
+            "upper_s": 1.0,
+            "count": 44
+          },
+          {
+            "label": "1–1.5s",
+            "lower_s": 1.0,
+            "upper_s": 1.5,
+            "count": 22
+          },
+          {
+            "label": "1.5–2s",
+            "lower_s": 1.5,
+            "upper_s": 2.0,
+            "count": 14
+          },
+          {
+            "label": "2–3s",
+            "lower_s": 2.0,
+            "upper_s": 3.0,
+            "count": 23
+          },
+          {
+            "label": "3–5s",
+            "lower_s": 3.0,
+            "upper_s": 5.0,
+            "count": 9
+          },
+          {
+            "label": "≥5s",
+            "lower_s": 5.0,
+            "upper_s": null,
+            "count": 0
+          }
+        ]
+      },
+      "delta_vs_raw": {
+        "note_count": 0,
+        "voice_count": 0,
+        "pitch_min": 0,
+        "pitch_max": 0,
+        "duration_s": {
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "p10": 0.0,
+          "p90": 0.0
+        }
+      },
+      "removed_count": 0,
+      "suspect_marked_count": 0,
+      "removed_by_code": {},
+      "marked_by_code": {},
+      "filtered_notes": []
+    },
+    "light": {
+      "label": "轻度 (light)",
+      "cleanup_mode": "light",
+      "applied": true,
+      "stats": {
+        "note_count": 636,
+        "voice_count": 4,
+        "voices": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "pitch_range": {
+          "min": 41,
+          "max": 84,
+          "min_name": "F2",
+          "max_name": "C6",
+          "semitones": 43
+        },
+        "duration_s": {
+          "min": 0.049134,
+          "max": 4.446621,
+          "mean": 0.567788,
+          "median": 0.406349,
+          "total": 361.112852,
+          "p10": 0.18576,
+          "p25": 0.2322,
+          "p75": 0.502132,
+          "p90": 1.054808
+        },
+        "duration_histogram": [
+          {
+            "label": "0–0.05s",
+            "lower_s": 0.0,
+            "upper_s": 0.05,
+            "count": 1
+          },
+          {
+            "label": "0.05–0.1s",
+            "lower_s": 0.05,
+            "upper_s": 0.1,
+            "count": 18
+          },
+          {
+            "label": "0.1–0.2s",
+            "lower_s": 0.1,
+            "upper_s": 0.2,
+            "count": 69
+          },
+          {
+            "label": "0.2–0.3s",
+            "lower_s": 0.2,
+            "upper_s": 0.3,
+            "count": 133
+          },
+          {
+            "label": "0.3–0.5s",
+            "lower_s": 0.3,
+            "upper_s": 0.5,
+            "count": 256
+          },
+          {
+            "label": "0.5–0.75s",
+            "lower_s": 0.5,
+            "upper_s": 0.75,
+            "count": 47
+          },
+          {
+            "label": "0.75–1s",
+            "lower_s": 0.75,
+            "upper_s": 1.0,
+            "count": 44
+          },
+          {
+            "label": "1–1.5s",
+            "lower_s": 1.0,
+            "upper_s": 1.5,
+            "count": 22
+          },
+          {
+            "label": "1.5–2s",
+            "lower_s": 1.5,
+            "upper_s": 2.0,
+            "count": 14
+          },
+          {
+            "label": "2–3s",
+            "lower_s": 2.0,
+            "upper_s": 3.0,
+            "count": 23
+          },
+          {
+            "label": "3–5s",
+            "lower_s": 3.0,
+            "upper_s": 5.0,
+            "count": 9
+          },
+          {
+            "label": "≥5s",
+            "lower_s": 5.0,
+            "upper_s": null,
+            "count": 0
+          }
+        ]
+      },
+      "delta_vs_raw": {
+        "note_count": -1,
+        "voice_count": 0,
+        "pitch_min": 0,
+        "pitch_max": 0,
+        "duration_s": {
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 0.000782,
+          "median": 0.0,
+          "p10": 0.0,
+          "p90": 0.002662
+        }
+      },
+      "removed_count": 1,
+      "suspect_marked_count": 11,
+      "removed_by_code": {
+        "suspect_low_confidence_isolated": 1,
+        "suspect_short_no_onset": 1
+      },
+      "marked_by_code": {
+        "suspect_low_confidence_isolated": 5,
+        "suspect_short_no_onset": 2,
+        "suspect_overtone_weak_fundamental": 4
+      },
+      "filtered_notes": [
+        {
+          "pitch": 62,
+          "start": 101.022265,
+          "end": 101.091925,
+          "duration": 0.06966,
+          "voice": 1,
+          "confidence": 0.513708,
+          "onset_strength": 0.663687,
+          "codes": [
+            "suspect_low_confidence_isolated",
+            "suspect_short_no_onset"
+          ],
+          "flags": [
+            "cleanup_removed",
+            "suspect_low_confidence_isolated",
+            "suspect_short_no_onset"
+          ],
+          "removed": true,
+          "reason": "置信度较低且孤立：置信度 0.514（阈值余量 +0.014），起音弱（模型 0.66 / 音高激活 0.50），CQT 基频相对能量 0.774，起始能量变化 0.64×，时长 0.070s；极短且缺少明显起音：时长 0.070s，起音强度 0.66 / 音高激活 0.50，CQT 基频相对能量 0.774，起始能量变化 0.64×",
+          "evidence": {
+            "confidence_threshold_margin": 0.013708,
+            "frame_only": true,
+            "possible_overtone_kept": true,
+            "isolated_same_pitch": true,
+            "weak_attack": true,
+            "weak_fundamental": false,
+            "relative_cqt_fundamental_energy": 0.7741,
+            "local_neighbor_contrast": 9.6576,
+            "energy_rise_at_onset": 0.6411,
+            "audio_onset_support": 0.6637,
+            "pitch_onset_activation": 0.4997,
+            "overtone": {
+              "lower_pitch": 50,
+              "harmonic_ratio": 2,
+              "cqt_energy_ratio": 4.2743,
+              "existing_keep_threshold": 0.525,
+              "threshold_multiplier": 8.142,
+              "independent_attack": false,
+              "starts_together": false
+            },
+            "continuity": null
+          },
+          "pitch_name": "D4",
+          "time_position": {
+            "start_s": 101.022265,
+            "end_s": 101.091925,
+            "start_ratio": 0.39455,
+            "end_ratio": 0.39482
+          },
+          "audition_clip": {
+            "file": "clips/light_001_p062_101.022s.wav",
+            "source_audio": "D:\\SOF\\TranscribMmusic\\outputs\\20261221_125657_new_-\\input.mp3",
+            "clip_start_s": 100.822268,
+            "clip_end_s": 101.341905,
+            "clip_duration_s": 0.519637,
+            "pre_roll_s": 0.2,
+            "post_roll_s": 0.25,
+            "sample_rate": 22050
+          }
+        }
+      ]
+    },
+    "medium": {
+      "label": "中度 (medium)",
+      "cleanup_mode": "medium",
+      "applied": true,
+      "stats": {
+        "note_count": 633,
+        "voice_count": 4,
+        "voices": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "pitch_range": {
+          "min": 41,
+          "max": 84,
+          "min_name": "F2",
+          "max_name": "C6",
+          "semitones": 43
+        },
+        "duration_s": {
+          "min": 0.049134,
+          "max": 4.446621,
+          "mean": 0.569928,
+          "median": 0.406349,
+          "total": 360.764553,
+          "p10": 0.18576,
+          "p25": 0.2322,
+          "p75": 0.510839,
+          "p90": 1.062794
+        },
+        "duration_histogram": [
+          {
+            "label": "0–0.05s",
+            "lower_s": 0.0,
+            "upper_s": 0.05,
+            "count": 1
+          },
+          {
+            "label": "0.05–0.1s",
+            "lower_s": 0.05,
+            "upper_s": 0.1,
+            "count": 17
+          },
+          {
+            "label": "0.1–0.2s",
+            "lower_s": 0.1,
+            "upper_s": 0.2,
+            "count": 67
+          },
+          {
+            "label": "0.2–0.3s",
+            "lower_s": 0.2,
+            "upper_s": 0.3,
+            "count": 133
+          },
+          {
+            "label": "0.3–0.5s",
+            "lower_s": 0.3,
+            "upper_s": 0.5,
+            "count": 256
+          },
+          {
+            "label": "0.5–0.75s",
+            "lower_s": 0.5,
+            "upper_s": 0.75,
+            "count": 47
+          },
+          {
+            "label": "0.75–1s",
+            "lower_s": 0.75,
+            "upper_s": 1.0,
+            "count": 44
+          },
+          {
+            "label": "1–1.5s",
+            "lower_s": 1.0,
+            "upper_s": 1.5,
+            "count": 22
+          },
+          {
+            "label": "1.5–2s",
+            "lower_s": 1.5,
+            "upper_s": 2.0,
+            "count": 14
+          },
+          {
+            "label": "2–3s",
+            "lower_s": 2.0,
+            "upper_s": 3.0,
+            "count": 23
+          },
+          {
+            "label": "3–5s",
+            "lower_s": 3.0,
+            "upper_s": 5.0,
+            "count": 9
+          },
+          {
+            "label": "≥5s",
+            "lower_s": 5.0,
+            "upper_s": null,
+            "count": 0
+          }
+        ]
+      },
+      "delta_vs_raw": {
+        "note_count": -4,
+        "voice_count": 0,
+        "pitch_min": 0,
+        "pitch_max": 0,
+        "duration_s": {
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 0.002922,
+          "median": 0.0,
+          "p10": 0.0,
+          "p90": 0.010648
+        }
+      },
+      "removed_count": 4,
+      "suspect_marked_count": 8,
+      "removed_by_code": {
+        "suspect_short_no_onset": 3,
+        "suspect_overtone_weak_fundamental": 1
+      },
+      "marked_by_code": {
+        "suspect_low_confidence_isolated": 5,
+        "suspect_overtone_weak_fundamental": 3
+      },
+      "filtered_notes": [
+        {
+          "pitch": 53,
+          "start": 58.003447,
+          "end": 58.119546,
+          "duration": 0.1161,
+          "voice": 3,
+          "confidence": 0.51424,
+          "onset_strength": 0.410982,
+          "codes": [
+            "suspect_short_no_onset"
+          ],
+          "flags": [
+            "cleanup_removed",
+            "suspect_short_no_onset"
+          ],
+          "removed": true,
+          "reason": "极短且缺少明显起音：时长 0.116s，起音强度 0.41 / 音高激活 0.50，CQT 基频相对能量 0.497，起始能量变化 0.94×",
+          "evidence": {
+            "confidence_threshold_margin": 0.01424,
+            "frame_only": true,
+            "possible_overtone_kept": false,
+            "isolated_same_pitch": false,
+            "weak_attack": true,
+            "weak_fundamental": false,
+            "relative_cqt_fundamental_energy": 0.4967,
+            "local_neighbor_contrast": 4.2267,
+            "energy_rise_at_onset": 0.937,
+            "audio_onset_support": 0.0,
+            "pitch_onset_activation": 0.4968,
+            "overtone": null,
+            "continuity": null
+          },
+          "pitch_name": "F3",
+          "time_position": {
+            "start_s": 58.003447,
+            "end_s": 58.119546,
+            "start_ratio": 0.22654,
+            "end_ratio": 0.22699
+          },
+          "audition_clip": {
+            "file": "clips/medium_001_p053_058.003s.wav",
+            "source_audio": "D:\\SOF\\TranscribMmusic\\outputs\\20261221_125657_new_-\\input.mp3",
+            "clip_start_s": 57.803447,
+            "clip_end_s": 58.369524,
+            "clip_duration_s": 0.566077,
+            "pre_roll_s": 0.2,
+            "post_roll_s": 0.25,
+            "sample_rate": 22050
+          }
+        },
+        {
+          "pitch": 62,
+          "start": 101.022265,
+          "end": 101.091925,
+          "duration": 0.06966,
+          "voice": 1,
+          "confidence": 0.513708,
+          "onset_strength": 0.663687,
+          "codes": [
+            "suspect_short_no_onset"
+          ],
+          "flags": [
+            "cleanup_removed",
+            "suspect_short_no_onset"
+          ],
+          "removed": true,
+          "reason": "极短且缺少明显起音：时长 0.070s，起音强度 0.66 / 音高激活 0.50，CQT 基频相对能量 0.774，起始能量变化 0.64×",
+          "evidence": {
+            "confidence_threshold_margin": 0.013708,
+            "frame_only": true,
+            "possible_overtone_kept": true,
+            "isolated_same_pitch": true,
+            "weak_attack": true,
+            "weak_fundamental": false,
+            "relative_cqt_fundamental_energy": 0.7741,
+            "local_neighbor_contrast": 9.6576,
+            "energy_rise_at_onset": 0.6411,
+            "audio_onset_support": 0.6637,
+            "pitch_onset_activation": 0.4997,
+            "overtone": {
+              "lower_pitch": 50,
+              "harmonic_ratio": 2,
+              "cqt_energy_ratio": 4.2743,
+              "existing_keep_threshold": 0.525,
+              "threshold_multiplier": 8.142,
+              "independent_attack": false,
+              "starts_together": false
+            },
+            "continuity": null
+          },
+          "pitch_name": "D4",
+          "time_position": {
+            "start_s": 101.022265,
+            "end_s": 101.091925,
+            "start_ratio": 0.39455,
+            "end_ratio": 0.39482
+          },
+          "audition_clip": {
+            "file": "clips/medium_002_p062_101.022s.wav",
+            "source_audio": "D:\\SOF\\TranscribMmusic\\outputs\\20261221_125657_new_-\\input.mp3",
+            "clip_start_s": 100.822268,
+            "clip_end_s": 101.341905,
+            "clip_duration_s": 0.519637,
+            "pre_roll_s": 0.2,
+            "post_roll_s": 0.25,
+            "sample_rate": 22050
+          }
+        },
+        {
+          "pitch": 43,
+          "start": 230.462688,
+          "end": 230.602007,
+          "duration": 0.13932,
+          "voice": 3,
+          "confidence": 0.53998,
+          "onset_strength": 0.657571,
+          "codes": [
+            "suspect_short_no_onset"
+          ],
+          "flags": [
+            "cleanup_removed",
+            "suspect_short_no_onset"
+          ],
+          "removed": true,
+          "reason": "极短且缺少明显起音：时长 0.139s，起音强度 0.66 / 音高激活 0.47，CQT 基频相对能量 0.206，起始能量变化 0.93×",
+          "evidence": {
+            "confidence_threshold_margin": 0.03998,
+            "frame_only": true,
+            "possible_overtone_kept": false,
+            "isolated_same_pitch": false,
+            "weak_attack": true,
+            "weak_fundamental": true,
+            "relative_cqt_fundamental_energy": 0.2059,
+            "local_neighbor_contrast": 5.799,
+            "energy_rise_at_onset": 0.9294,
+            "audio_onset_support": 0.6576,
+            "pitch_onset_activation": 0.4668,
+            "overtone": null,
+            "continuity": null
+          },
+          "pitch_name": "G2",
+          "time_position": {
+            "start_s": 230.462688,
+            "end_s": 230.602007,
+            "start_ratio": 0.90008,
+            "end_ratio": 0.90063
+          },
+          "audition_clip": {
+            "file": "clips/medium_003_p043_230.463s.wav",
+            "source_audio": "D:\\SOF\\TranscribMmusic\\outputs\\20261221_125657_new_-\\input.mp3",
+            "clip_start_s": 230.262676,
+            "clip_end_s": 230.852018,
+            "clip_duration_s": 0.589342,
+            "pre_roll_s": 0.2,
+            "post_roll_s": 0.25,
+            "sample_rate": 22050
+          }
+        },
+        {
+          "pitch": 72,
+          "start": 249.81202,
+          "end": 249.9049,
+          "duration": 0.09288,
+          "voice": 1,
+          "confidence": 0.540469,
+          "onset_strength": 0.793294,
+          "codes": [
+            "suspect_overtone_weak_fundamental"
+          ],
+          "flags": [
+            "cleanup_removed",
+            "suspect_overtone_weak_fundamental"
+          ],
+          "removed": true,
+          "reason": "疑似泛音缺少基频支持：与下方音 60 构成 2 次谐波，CQT 基频能量比 0.6228（原保留阈值 0.525，倍数 1.186），无独立起音",
+          "evidence": {
+            "confidence_threshold_margin": 0.040469,
+            "frame_only": false,
+            "possible_overtone_kept": true,
+            "isolated_same_pitch": true,
+            "weak_attack": false,
+            "weak_fundamental": false,
+            "relative_cqt_fundamental_energy": 0.498,
+            "local_neighbor_contrast": 5.825,
+            "energy_rise_at_onset": 0.8097,
+            "audio_onset_support": 0.7933,
+            "pitch_onset_activation": 0.5413,
+            "overtone": {
+              "lower_pitch": 60,
+              "harmonic_ratio": 2,
+              "cqt_energy_ratio": 0.6228,
+              "existing_keep_threshold": 0.525,
+              "threshold_multiplier": 1.186,
+              "independent_attack": false,
+              "starts_together": false
+            },
+            "continuity": null
+          },
+          "pitch_name": "C5",
+          "time_position": {
+            "start_s": 249.81202,
+            "end_s": 249.9049,
+            "start_ratio": 0.97565,
+            "end_ratio": 0.97602
+          },
+          "audition_clip": {
+            "file": "clips/medium_004_p072_249.812s.wav",
+            "source_audio": "D:\\SOF\\TranscribMmusic\\outputs\\20261221_125657_new_-\\input.mp3",
+            "clip_start_s": 249.612018,
+            "clip_end_s": 250.154921,
+            "clip_duration_s": 0.542902,
+            "pre_roll_s": 0.2,
+            "post_roll_s": 0.25,
+            "sample_rate": 22050
+          }
+        }
+      ]
+    }
+  },
+  "safety": {
+    "surviving_notes_are_exact_raw_subset": true,
+    "timing_pitch_velocity_voice_unchanged": true,
+    "beat_grid_reused_from_single_run": true
+  },
+  "artifacts": {
+    "midi": {
+      "off": "raw_off.mid",
+      "light": "cleaned_light.mid",
+      "medium": "cleaned_medium.mid"
+    },
+    "rendered_audio": {
+      "off": "rendered/rendered_off.wav",
+      "light": "rendered/rendered_light.wav",
+      "medium": "rendered/rendered_medium.wav"
+    },
+    "clips": {
+      "off": [],
+      "light": [
+        "clips/light_001_p062_101.022s.wav"
+      ],
+      "medium": [
+        "clips/medium_001_p053_058.003s.wav",
+        "clips/medium_002_p062_101.022s.wav",
+        "clips/medium_003_p043_230.463s.wav",
+        "clips/medium_004_p072_249.812s.wav"
+      ]
+    },
+    "report": "ab_report.json"
+  }
+}

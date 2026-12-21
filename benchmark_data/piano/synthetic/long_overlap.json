@@ -1,0 +1,163 @@
+{
+  "case": "long_overlap",
+  "category": "long_overlap",
+  "title": "长音与相邻音重叠",
+  "description": "96 BPM，低音 C3/G3 长音与内声部长音持续跨越整段十六分/八分连奏旋律；旋律相邻音彼此重叠约 0.10 s。",
+  "synthetic_ground_truth": true,
+  "ground_truth_source": "deterministic additive piano synthesis with exact generated labels",
+  "duration_s": 5.3,
+  "sample_rate": 22050,
+  "beat_times": [
+    0.2,
+    0.825,
+    1.45,
+    2.075,
+    2.7,
+    3.325,
+    3.95,
+    4.575,
+    5.2
+  ],
+  "pedal_events": [],
+  "notes": [
+    {
+      "pitch": 48,
+      "start": 0.2,
+      "end": 5.0,
+      "duration": 4.8,
+      "velocity": 84,
+      "voice": 1,
+      "flags": []
+    },
+    {
+      "pitch": 55,
+      "start": 0.2,
+      "end": 4.9,
+      "duration": 4.7,
+      "velocity": 76,
+      "voice": 2,
+      "flags": []
+    },
+    {
+      "pitch": 62,
+      "start": 0.75,
+      "end": 4.0,
+      "duration": 3.25,
+      "velocity": 74,
+      "voice": 3,
+      "flags": []
+    },
+    {
+      "pitch": 72,
+      "start": 0.2,
+      "end": 0.6125,
+      "duration": 0.4125,
+      "velocity": 84,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 74,
+      "start": 0.5125,
+      "end": 0.925,
+      "duration": 0.4125,
+      "velocity": 87,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 76,
+      "start": 0.825,
+      "end": 1.2375,
+      "duration": 0.4125,
+      "velocity": 90,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 79,
+      "start": 1.1375,
+      "end": 1.55,
+      "duration": 0.4125,
+      "velocity": 84,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 76,
+      "start": 1.45,
+      "end": 1.8625,
+      "duration": 0.4125,
+      "velocity": 87,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 74,
+      "start": 1.7625,
+      "end": 2.175,
+      "duration": 0.4125,
+      "velocity": 90,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 72,
+      "start": 2.075,
+      "end": 2.4875,
+      "duration": 0.4125,
+      "velocity": 84,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 74,
+      "start": 2.3875,
+      "end": 2.8,
+      "duration": 0.4125,
+      "velocity": 87,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 76,
+      "start": 2.7,
+      "end": 3.1125,
+      "duration": 0.4125,
+      "velocity": 90,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 77,
+      "start": 3.0125,
+      "end": 3.425,
+      "duration": 0.4125,
+      "velocity": 84,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 79,
+      "start": 3.325,
+      "end": 3.7375,
+      "duration": 0.4125,
+      "velocity": 87,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 76,
+      "start": 3.6375,
+      "end": 4.05,
+      "duration": 0.4125,
+      "velocity": 90,
+      "voice": 0,
+      "flags": []
+    }
+  ],
+  "metadata": {
+    "ground_truth": "synthetic_additive_piano",
+    "expected_voice_count": 4
+  }
+}

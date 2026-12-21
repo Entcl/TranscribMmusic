@@ -1,0 +1,350 @@
+{
+  "case": "sustain_pedal",
+  "category": "sustain_pedal",
+  "title": "延音踏板",
+  "description": "84 BPM，每两拍一组的四组延音踏板（CC64 下/上共 8 个事件）；琴键 0.22 s 后松开但声音持续到抬踏板，标注保留标准 MIDI 键释放时长。",
+  "synthetic_ground_truth": true,
+  "ground_truth_source": "deterministic additive piano synthesis with exact generated labels",
+  "duration_s": 6.284286,
+  "sample_rate": 22050,
+  "beat_times": [
+    0.2,
+    0.914286,
+    1.628571,
+    2.342857,
+    3.057143,
+    3.771429,
+    4.485714,
+    5.2,
+    5.914286
+  ],
+  "pedal_events": [
+    [
+      0.18,
+      127
+    ],
+    [
+      1.578571,
+      0
+    ],
+    [
+      1.608571,
+      127
+    ],
+    [
+      3.007143,
+      0
+    ],
+    [
+      3.037143,
+      127
+    ],
+    [
+      4.435714,
+      0
+    ],
+    [
+      4.465714,
+      127
+    ],
+    [
+      5.864286,
+      0
+    ]
+  ],
+  "notes": [
+    {
+      "pitch": 48,
+      "start": 0.2,
+      "end": 0.42,
+      "duration": 0.22,
+      "velocity": 88,
+      "voice": 1,
+      "flags": []
+    },
+    {
+      "pitch": 60,
+      "start": 0.2,
+      "end": 0.42,
+      "duration": 0.22,
+      "velocity": 80,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 64,
+      "start": 0.2,
+      "end": 0.42,
+      "duration": 0.22,
+      "velocity": 80,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 67,
+      "start": 0.2,
+      "end": 0.42,
+      "duration": 0.22,
+      "velocity": 80,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 45,
+      "start": 0.914286,
+      "end": 1.134286,
+      "duration": 0.22,
+      "velocity": 88,
+      "voice": 1,
+      "flags": []
+    },
+    {
+      "pitch": 57,
+      "start": 0.914286,
+      "end": 1.134286,
+      "duration": 0.22,
+      "velocity": 82,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 60,
+      "start": 0.914286,
+      "end": 1.134286,
+      "duration": 0.22,
+      "velocity": 82,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 64,
+      "start": 0.914286,
+      "end": 1.134286,
+      "duration": 0.22,
+      "velocity": 82,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 41,
+      "start": 1.628571,
+      "end": 1.848571,
+      "duration": 0.22,
+      "velocity": 88,
+      "voice": 1,
+      "flags": []
+    },
+    {
+      "pitch": 53,
+      "start": 1.628571,
+      "end": 1.848571,
+      "duration": 0.22,
+      "velocity": 84,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 57,
+      "start": 1.628571,
+      "end": 1.848571,
+      "duration": 0.22,
+      "velocity": 84,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 60,
+      "start": 1.628571,
+      "end": 1.848571,
+      "duration": 0.22,
+      "velocity": 84,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 43,
+      "start": 2.342857,
+      "end": 2.562857,
+      "duration": 0.22,
+      "velocity": 88,
+      "voice": 1,
+      "flags": []
+    },
+    {
+      "pitch": 55,
+      "start": 2.342857,
+      "end": 2.562857,
+      "duration": 0.22,
+      "velocity": 80,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 59,
+      "start": 2.342857,
+      "end": 2.562857,
+      "duration": 0.22,
+      "velocity": 80,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 62,
+      "start": 2.342857,
+      "end": 2.562857,
+      "duration": 0.22,
+      "velocity": 80,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 48,
+      "start": 3.057143,
+      "end": 3.277143,
+      "duration": 0.22,
+      "velocity": 88,
+      "voice": 1,
+      "flags": []
+    },
+    {
+      "pitch": 60,
+      "start": 3.057143,
+      "end": 3.277143,
+      "duration": 0.22,
+      "velocity": 82,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 64,
+      "start": 3.057143,
+      "end": 3.277143,
+      "duration": 0.22,
+      "velocity": 82,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 67,
+      "start": 3.057143,
+      "end": 3.277143,
+      "duration": 0.22,
+      "velocity": 82,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 45,
+      "start": 3.771429,
+      "end": 3.991429,
+      "duration": 0.22,
+      "velocity": 88,
+      "voice": 1,
+      "flags": []
+    },
+    {
+      "pitch": 57,
+      "start": 3.771429,
+      "end": 3.991429,
+      "duration": 0.22,
+      "velocity": 84,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 60,
+      "start": 3.771429,
+      "end": 3.991429,
+      "duration": 0.22,
+      "velocity": 84,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 64,
+      "start": 3.771429,
+      "end": 3.991429,
+      "duration": 0.22,
+      "velocity": 84,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 38,
+      "start": 4.485714,
+      "end": 4.705714,
+      "duration": 0.22,
+      "velocity": 88,
+      "voice": 1,
+      "flags": []
+    },
+    {
+      "pitch": 50,
+      "start": 4.485714,
+      "end": 4.705714,
+      "duration": 0.22,
+      "velocity": 80,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 53,
+      "start": 4.485714,
+      "end": 4.705714,
+      "duration": 0.22,
+      "velocity": 80,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 57,
+      "start": 4.485714,
+      "end": 4.705714,
+      "duration": 0.22,
+      "velocity": 80,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 43,
+      "start": 5.2,
+      "end": 5.42,
+      "duration": 0.22,
+      "velocity": 88,
+      "voice": 1,
+      "flags": []
+    },
+    {
+      "pitch": 55,
+      "start": 5.2,
+      "end": 5.42,
+      "duration": 0.22,
+      "velocity": 82,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 59,
+      "start": 5.2,
+      "end": 5.42,
+      "duration": 0.22,
+      "velocity": 82,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 62,
+      "start": 5.2,
+      "end": 5.42,
+      "duration": 0.22,
+      "velocity": 82,
+      "voice": 0,
+      "flags": []
+    }
+  ],
+  "metadata": {
+    "ground_truth": "synthetic_additive_piano",
+    "pedal_model": "notes sounding while CC64>=64 extend acoustically to pedal-up; labels are key durations",
+    "key_duration_s": 0.22
+  }
+}

@@ -1,0 +1,161 @@
+{
+  "case": "dynamics",
+  "category": "dynamics",
+  "title": "强弱变化",
+  "description": "100 BPM，14 音上行再回落的力度曲线：velocity 26 → 118 → 32，覆盖 pp 至 ff。",
+  "synthetic_ground_truth": true,
+  "ground_truth_source": "deterministic additive piano synthesis with exact generated labels",
+  "duration_s": 8.79,
+  "sample_rate": 22050,
+  "beat_times": [
+    0.2,
+    0.8,
+    1.4,
+    2.0,
+    2.6,
+    3.2,
+    3.8,
+    4.4,
+    5.0,
+    5.6,
+    6.2,
+    6.8,
+    7.4,
+    8.0,
+    8.6
+  ],
+  "pedal_events": [],
+  "notes": [
+    {
+      "pitch": 60,
+      "start": 0.2,
+      "end": 0.71,
+      "duration": 0.51,
+      "velocity": 26,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 62,
+      "start": 0.8,
+      "end": 1.31,
+      "duration": 0.51,
+      "velocity": 36,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 64,
+      "start": 1.4,
+      "end": 1.91,
+      "duration": 0.51,
+      "velocity": 48,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 65,
+      "start": 2.0,
+      "end": 2.51,
+      "duration": 0.51,
+      "velocity": 62,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 67,
+      "start": 2.6,
+      "end": 3.11,
+      "duration": 0.51,
+      "velocity": 78,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 69,
+      "start": 3.2,
+      "end": 3.71,
+      "duration": 0.51,
+      "velocity": 94,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 71,
+      "start": 3.8,
+      "end": 4.31,
+      "duration": 0.51,
+      "velocity": 110,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 72,
+      "start": 4.4,
+      "end": 4.91,
+      "duration": 0.51,
+      "velocity": 118,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 74,
+      "start": 5.0,
+      "end": 5.51,
+      "duration": 0.51,
+      "velocity": 108,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 76,
+      "start": 5.6,
+      "end": 6.11,
+      "duration": 0.51,
+      "velocity": 94,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 77,
+      "start": 6.2,
+      "end": 6.71,
+      "duration": 0.51,
+      "velocity": 78,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 74,
+      "start": 6.8,
+      "end": 7.31,
+      "duration": 0.51,
+      "velocity": 62,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 69,
+      "start": 7.4,
+      "end": 7.91,
+      "duration": 0.51,
+      "velocity": 46,
+      "voice": 0,
+      "flags": []
+    },
+    {
+      "pitch": 62,
+      "start": 8.0,
+      "end": 8.51,
+      "duration": 0.51,
+      "velocity": 32,
+      "voice": 0,
+      "flags": []
+    }
+  ],
+  "metadata": {
+    "ground_truth": "synthetic_additive_piano",
+    "velocity_min": 26,
+    "velocity_max": 118
+  }
+}

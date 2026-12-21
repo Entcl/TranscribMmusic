@@ -7,6 +7,7 @@ used standalone through :func:`run_pipeline` or ``python -m transcription_engine
 
 from .config import (
     BeatMode,
+    CleanupMode,
     QuantizationMode,
     RecognitionMode,
     RhythmGrid,
@@ -16,6 +17,7 @@ from .models import NoteEvent, StageProgress, TranscriptionResult
 
 __all__ = [
     "BeatMode",
+    "CleanupMode",
     "NoteEvent",
     "QuantizationMode",
     "RecognitionMode",
