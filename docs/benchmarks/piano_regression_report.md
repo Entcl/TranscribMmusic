@@ -1,9 +1,8 @@
 # 钢琴专项回归测试报告
 
-- 生成时间：2026-12-21T22:43:17+08:00
+- 生成时间：2026-12-21T23:22:57+08:00
 - 引擎版本：2.0.0-alpha.1
 - 平台：Windows-11-10.0.26300-SP0
-- 配置：高精度 Basic Pitch ONNX（CPU）默认阈值 0.50、最短音符 50 ms、未量化，每个用例只做一次识别，off/light/medium 来自同一份证据。
 
 > 合成测试与真实钢琴录音严格分组统计，**不混合、不报告跨组合并均值**。
 > 指标定义：音符匹配为精确 MIDI 音高且起始绝对误差 ≤ 50 ms 的一对一最大匹配；Onset/Offset Error 为匹配音符的绝对误差均值（ms）；Beat F1 为 ±70 ms 一对一匹配。
@@ -12,6 +11,8 @@
 
 - 用例数：10；数据来源：确定性加性谐波钢琴合成，标签为构造真值并同步写出标准 MIDI 标注文件。
 - **这不是真实录音**；只用于功能回归与清理安全性验证，不能外推到商业录音。
+
+- 实际配置：识别模式=高精度（Basic Pitch ONNX），音高阈值=0.5，最短音符=50 ms，量化=off，声部数=自动，清理默认=light，设备=auto。每个用例只识别一次；off/light/medium 由该次证据重新计算清理变体。
 
 ### 1.1 各用例指标（按清理模式分表）
 
@@ -99,15 +100,18 @@
 
 - 夹具数：3；来源：MAESTRO v3.0.0 真实独奏钢琴录音；音符标注为 ASAP performance MIDI（note_on/note_off + CC64 延音踏板），拍点标注为 ASAP 人工 `performance_beats`。
 - 许可与署名：CC BY-NC-SA 4.0 — Real piano audio and performance MIDI from MAESTRO v3.0.0 (Hawthorne et al., ICLR 2019), CC BY-NC-SA 4.0; beat annotations from ASAP (Foscarin et al., ISMIR 2020), CC BY-NC-SA 4.0.
+- MAESTRO splits：train 1 段、validation 2 段；这些是随仓库提供的可复现回归夹具，**不是独立的 held-out test split**。
 - 真实音频仅做单声道混合与 22050 Hz 重采样，不裁剪、不平移时间；原始 MAESTRO 成员与 SHA256 记录在 `benchmark_data/piano/real/manifest.json`。
+
+- 实际配置：识别模式=高精度（Basic Pitch ONNX），音高阈值=0.5，最短音符=50 ms，量化=off，声部数=自动，清理默认=light，设备=auto。每个用例只识别一次；off/light/medium 由该次证据重新计算清理变体。
 
 ### 2.1 真实夹具描述（来自标注 MIDI / ASAP 拍点）
 
 | 夹具 | 作曲家/曲目 | 标注音符 | 最大同时发声 | 力度范围 | 最短/中位/最长音 ms | 同时起音≥3 组 | 踏板事件 | 拍点数 | 拍间隔范围 s |
 | --- | --- | ---: | ---: | --- | --- | ---: | ---: | ---: | --- |
-| `maestro_liszt_transcendental_etude_no1` | Liszt · Transcendental Etude No. 1 “Preludio” | 629 | 9 | 7–110 | 26.0 / 95.8 / 4831.2 | 44 | 517 | 92 | 0.253–1.714 |
-| `maestro_chopin_etude_op10_no2` | Chopin · Etude Op. 10 No. 2 in A Minor | 1391 | 7 | 3–95 | 1.3 / 57.3 / 5951.8 | 139 | 650 | 193 | 0.303–0.957 |
-| `maestro_schubert_moment_musical_no3` | Schubert · Moment musical No. 3 in F Minor | 1034 | 6 | 3–101 | 19.5 / 60.5 / 2871.1 | 103 | 1801 | 155 | 0.521–1.137 |
+| `maestro_liszt_transcendental_etude_no1` | Liszt · Transcendental Etude No. 1 “Preludio” | 629 | 9 | 7–110 | 26.0 / 95.8 / 4831.2 | 51 | 517 | 92 | 0.253–1.714 |
+| `maestro_chopin_etude_op10_no2` | Chopin · Etude Op. 10 No. 2 in A Minor | 1391 | 7 | 3–95 | 1.3 / 57.3 / 5951.8 | 173 | 650 | 193 | 0.303–0.957 |
+| `maestro_schubert_moment_musical_no3` | Schubert · Moment musical No. 3 in F Minor | 1034 | 6 | 3–101 | 19.5 / 60.5 / 2871.1 | 158 | 1801 | 155 | 0.521–1.137 |
 
 ### 2.2 各真实夹具指标（按清理模式分表）
 
@@ -154,7 +158,7 @@
 | `maestro_schubert_moment_musical_no3` | `light` | 656→654 | 1/1 | 25 | -0.0010 | +0.0013 | -0.0003 | 5→5 | 是 | G#4@23.638s(suspect_low_confidence_isolated,suspect_short_no_onset) |
 | `maestro_schubert_moment_musical_no3` | `medium` | 656→646 | 2/8 | 17 | -0.0019 | +0.0110 | +0.0018 | 5→5 | 是 | G#4@23.638s(suspect_short_no_onset); G#4@33.981s(suspect_overtone_weak_fundamental) |
 
-Real acoustic piano recordings from MAESTRO v3.0.0 with ASAP performance MIDI and human beat annotations. Not synthetic, not mixed with synthetic averages, and not a commercial multi-instrument mix. MIDI note_off is key release; sustain-pedal ringing extends acoustic offsets and is reported as offset error.
+Real acoustic piano recordings from MAESTRO v3.0.0 with ASAP performance MIDI and human beat annotations. Not synthetic, not mixed with synthetic averages, and not a commercial multi-instrument mix. MIDI note_off is key release; sustain-pedal ringing extends acoustic offsets and is reported as offset error. Selected MAESTRO splits: train=1, validation=2. These bundled fixtures are regression fixtures, not an independent held-out test split.
 
 ## 三、清理安全性结论与已知局限
 

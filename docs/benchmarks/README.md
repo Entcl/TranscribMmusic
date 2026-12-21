@@ -26,7 +26,10 @@ Conventions:
   standard MIDI annotations under `benchmark_data/piano/synthetic/`. Piano
   real fixtures: three MAESTRO v3.0.0 real solo-piano recordings with ASAP
   performance MIDI/beat annotations (CC BY-NC-SA 4.0) under
-  `benchmark_data/piano/real/`. The piano report **never averages synthetic
+  `benchmark_data/piano/real/`. They come from the MAESTRO train (1) and
+  validation (2) recordings — **not an independent held-out test split**.
+  The piano report also records the actual run configuration/case count and
+  verifies fixture SHA256/byte counts.  The piano report **never averages synthetic
   and real groups together**; each group has its own summary and tables.
 - The A/B example JSON was produced by `python -m transcription_engine ab`
   on the local 256 s piano upload; MIDI/rendered WAV/clip paths in the JSON

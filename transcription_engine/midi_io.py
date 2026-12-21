@@ -67,6 +67,11 @@ def read_midi_file(path: str | Path, *, source: str | None = None) -> MidiReadRe
 
     midi_path = Path(path).expanduser().resolve()
     midi = mido.MidiFile(str(midi_path))
+    if int(midi.type) == 2:
+        raise ValueError(
+            "MIDI type 2 contains independent sequences and cannot be mapped "
+            "onto one shared timeline"
+        )
     ticks_per_beat = int(midi.ticks_per_beat)
     if ticks_per_beat <= 0:
         raise ValueError(f"invalid MIDI ticks_per_beat: {ticks_per_beat}")
@@ -132,7 +137,8 @@ def read_midi_file(path: str | Path, *, source: str | None = None) -> MidiReadRe
         for queue in open_notes.values():
             unresolved += len(queue)
     notes.sort(key=lambda note: (note.start, note.pitch, note.end, note.voice))
-    pedal_events.sort(key=lambda item: (item["time_s"], item["track"], item["value"]))
+    # Stable time/track ordering keeps same-tick down/up order within a track.
+    pedal_events.sort(key=lambda item: (item["time_s"], item["track"]))
     duration_s = _tick_to_seconds(max_tick, ticks_per_beat, tempos)
     return MidiReadResult(
         path=str(midi_path),
@@ -144,6 +150,53 @@ def read_midi_file(path: str | Path, *, source: str | None = None) -> MidiReadRe
         unresolved_note_ons=int(unresolved),
         track_count=len(midi.tracks),
     )
+
+
+def apply_sustain_pedal(
+    notes: list[NoteEvent], pedal_events: list[dict[str, Any]]
+) -> list[NoteEvent]:
+    """Return notes extended to CC64 pedal-up on their own MIDI channel.
+
+    CC64 values >= 64 mean pedal down.  Notes that have already been released
+    while their channel's pedal is down keep sounding until the matching
+    pedal-up event.  Notes on other channels are untouched.
+    """
+
+    by_channel: dict[int, list[dict[str, Any]]] = {}
+    for event in pedal_events:
+        by_channel.setdefault(int(event.get("channel", 0)), []).append(event)
+    intervals_by_channel: dict[int, list[tuple[float, float]]] = {}
+    for channel, events in by_channel.items():
+        intervals: list[tuple[float, float]] = []
+        down_at: float | None = None
+        # ``time_s`` is already in seconds; track-order sorting preserves the
+        # stable within-track order of same-time down/up events.
+        for event in sorted(
+            events,
+            key=lambda item: (
+                float(item["time_s"]),
+                int(item.get("track", 0)),
+            ),
+        ):
+            value = int(event["value"])
+            time_s = float(event["time_s"])
+            if value >= 64 and down_at is None:
+                down_at = time_s
+            elif value < 64 and down_at is not None:
+                if time_s > down_at:
+                    intervals.append((down_at, time_s))
+                down_at = None
+        intervals_by_channel[channel] = intervals
+
+    extended: list[NoteEvent] = []
+    for note in notes:
+        end = float(note.end)
+        for down_at, up_at in intervals_by_channel.get(int(note.voice), ()):
+            if down_at <= end < up_at:
+                end = up_at
+                break
+        extended.append(note if end == note.end else note.copy_with(end=end))
+    return extended
 
 
 def read_midi_notes(path: str | Path, *, source: str | None = None) -> list[NoteEvent]:

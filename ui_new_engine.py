@@ -232,9 +232,15 @@ def _render_result(result, task_dir: Path) -> None:
             key=f"new_engine_download_{filename}_{task_dir.name}",
         )
         column_index += 1
-    zip_path = task_dir / "engine_results.zip"
-    if not zip_path.is_file():
-        zip_path = _zip_results(task_dir, result.files)
+    # Build this after the A/B panel has run so "all results" includes the
+    # independent ab/ directory (variant MIDIs, renders, clips and report).
+    zip_files = dict(result.files)
+    ab_dir = Path(result.output_dir) / "ab"
+    if ab_dir.is_dir():
+        for index, path in enumerate(sorted(ab_dir.rglob("*"))):
+            if path.is_file():
+                zip_files[f"ab_{index}"] = str(path)
+    zip_path = _zip_results(task_dir, zip_files)
     st.download_button(
         "下载全部结果 ZIP",
         zip_path.read_bytes(),
@@ -623,7 +629,6 @@ def render_new_engine_tab(base_dir: Path, out_dir: Path) -> None:
             stage_line.empty()
             status.update(label="新版独立引擎扒谱完成", state="complete", expanded=False)
             progress_bar.progress(100, text="完成")
-            _zip_results(task / "score", result.files)
             st.session_state["new_engine_last_result"] = result
             st.session_state["new_engine_last_task"] = str(task)
             st.success(f"完成。任务目录：{task}")

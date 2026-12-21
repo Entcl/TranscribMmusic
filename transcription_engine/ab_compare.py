@@ -15,6 +15,7 @@ import math
 import os
 import shutil
 import tempfile
+from collections import Counter
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Sequence
@@ -26,8 +27,10 @@ from . import __version__
 from .audio_loader import load_audio
 from .config import CleanupMode, TranscriptionConfig
 from .diagnostics import utc_now_iso, write_json
+from .errors import MidiValidationError
 from .midi_export import export_midi
-from .midi_io import read_midi_file
+from .midi_io import apply_sustain_pedal, read_midi_file
+from .midi_validation import validate_midi
 from .models import NoteEvent, TranscriptionResult
 from .note_cleanup import cleanup_notes
 from .synthetic import DEFAULT_SR, render_notes
@@ -88,6 +91,16 @@ def _round_or_none(value: float | None, digits: int = 6) -> float | None:
     if value is None or not math.isfinite(float(value)):
         return None
     return round(float(value), digits)
+
+
+def _core_signature(note: NoteEvent) -> tuple[Any, ...]:
+    return (
+        int(note.pitch),
+        float(note.start),
+        float(note.end),
+        int(note.velocity),
+        int(note.voice),
+    )
 
 
 def _duration_histogram(durations: np.ndarray) -> list[dict[str, Any]]:
@@ -201,6 +214,9 @@ def compute_cleanup_variants(result: TranscriptionResult) -> dict[str, dict[str,
             pitch_times=evidence.get("pitch_times"),
         )
         variants[mode.value] = {"notes": outcome.notes, "report": outcome.report}
+        # Retain the same shared beat grid for every variant so the report can
+        # prove that no cleanup mode recomputed or replaced rhythm information.
+        variants[mode.value]["beat_grid"] = result.beat_grid
     return variants
 
 
@@ -223,6 +239,31 @@ def build_comparison(
 
     source_duration = _source_duration(result)
     raw_notes = list(variants["off"]["notes"])
+    raw_input_notes = list(result.notes)
+    raw_equals_off = raw_notes == raw_input_notes
+    raw_counts = Counter(_core_signature(note) for note in raw_input_notes)
+    subset_results = {}
+    for mode in AB_MODES:
+        kept_counts = Counter(
+            _core_signature(note) for note in variants[mode]["notes"]
+        )
+        subset_results[mode] = (
+            raw_equals_off
+            if mode == "off"
+            else all(
+                count <= raw_counts.get(key, 0) for key, count in kept_counts.items()
+            )
+        )
+    surviving_notes_exact_subset = all(subset_results.values())
+    beat_grid_reused = all(
+        variants[mode].get("beat_grid") is result.beat_grid for mode in AB_MODES
+    )
+    safety = {
+        "raw_equals_off": raw_equals_off,
+        "surviving_notes_are_exact_raw_subset": surviving_notes_exact_subset,
+        "timing_pitch_velocity_voice_unchanged": surviving_notes_exact_subset,
+        "beat_grid_reused_from_single_run": beat_grid_reused,
+    }
     raw_stats = summarize_notes(raw_notes)
     modes: dict[str, Any] = {}
     for mode in AB_MODES:
@@ -295,18 +336,14 @@ def build_comparison(
             "duration_s": round(source_duration, 6),
             "pitch_backend": result.pitch_backend,
         },
-        "raw_equals_off": True,
+        "raw_equals_off": raw_equals_off,
         "note": (
             "off/原始结果与 raw.mid 完全一致；light/medium 仅从同一批原始音符中"
             "保守过滤，不改变保留音符的起止时间、音高、力度或声部；变体 MIDI 与"
             "试听音频均写入独立目录，不覆盖原始 MIDI。"
         ),
         "modes": modes,
-        "safety": {
-            "surviving_notes_are_exact_raw_subset": True,
-            "timing_pitch_velocity_voice_unchanged": True,
-            "beat_grid_reused_from_single_run": True,
-        },
+        "safety": safety,
         "artifacts": {"midi": {}, "rendered_audio": {}, "clips": {}},
     }
 
@@ -315,6 +352,15 @@ def _ensure_writable_target(path: Path, protected: set[Path], *, overwrite: bool
     resolved = path.resolve()
     if resolved in protected:
         raise ValueError(f"refusing to overwrite protected original MIDI: {resolved}")
+    if path.exists():
+        for original in protected:
+            try:
+                if original.exists() and os.path.samefile(path, original):
+                    raise ValueError(
+                        f"refusing to overwrite hard-linked original MIDI: {resolved}"
+                    )
+            except OSError:
+                continue
     if resolved.exists() and not overwrite:
         raise FileExistsError(
             f"refusing to overwrite existing file (set overwrite=True for A/B outputs): {resolved}"
@@ -353,16 +399,43 @@ def write_variant_midis(
             "byte-for-byte copy of the untouched original MIDI"
         )
     # Raw/off is a literal copy of the untouched original exported MIDI.
-    shutil.copyfile(Path(original_raw), targets["off"])
+    # Copy through a temporary file and replace the directory entry so an
+    # existing hard link at the destination can never mutate the original.
+    fd, tmp_name = tempfile.mkstemp(
+        prefix=f".{targets['off'].name}.", suffix=".tmp", dir=targets["off"].parent
+    )
+    os.close(fd)
+    tmp = Path(tmp_name)
+    try:
+        shutil.copyfile(Path(original_raw), tmp)
+        os.replace(tmp, targets["off"])
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
+    exported_by_mode = {}
     for mode in ("light", "medium"):
         notes = list(variants[mode]["notes"])
-        export_midi(
+        exported_by_mode[mode] = export_midi(
             targets[mode],
             notes,
             result.beat_grid,
             quantized=False,
             marker=f"cleanup_ab_{mode}",
         )
+    for mode in AB_MODES:
+        validation = validate_midi(
+            targets[mode],
+            list(variants[mode]["notes"]),
+            expected_channel_by_voice=(
+                exported_by_mode[mode].channel_by_voice
+                if mode in exported_by_mode
+                else None
+            ),
+        )
+        if not validation.valid:
+            raise MidiValidationError(
+                f"A/B {mode} MIDI 回读验证失败: " + "; ".join(validation.errors)
+            )
     return {mode: str(path) for mode, path in targets.items()}
 
 
@@ -408,16 +481,17 @@ def render_midi_to_wav(
     if target.exists() and not overwrite:
         raise FileExistsError(f"refusing to overwrite existing audio: {target}")
     midi = read_midi_file(midi_file)
+    sounding_notes = apply_sustain_pedal(midi.notes, midi.pedal_events)
     min_duration = max(
         [float(midi.duration_s)]
-        + [float(note.end) for note in midi.notes]
+        + [float(note.end) for note in sounding_notes]
         + [0.0]
     ) + float(tail_s)
     # An explicit duration is shared by all A/B variants for sample-aligned
     # comparison; when omitted, cover the file plus a short release tail.
     render_duration = min_duration if duration_s is None else max(0.05, float(duration_s))
     audio = render_notes(
-        midi.notes,
+        sounding_notes,
         render_duration,
         sample_rate=int(sample_rate),
         default_instrument=instrument,
@@ -429,6 +503,12 @@ def render_midi_to_wav(
         "midi_sha256": _sha256_file(midi_file),
         "wav_sha256": _sha256_file(target),
         "note_count": len(midi.notes),
+        "pedal_event_count": len(midi.pedal_events),
+        "sustained_note_count": sum(
+            1
+            for original, sounding in zip(midi.notes, sounding_notes)
+            if sounding.end > original.end
+        ),
         "sample_rate": int(sample_rate),
         "duration_s": round(render_duration, 6),
         "instrument": instrument,
@@ -450,6 +530,11 @@ def render_variants_to_wav(
 
     out = Path(output_dir).expanduser().resolve()
     out.mkdir(parents=True, exist_ok=True)
+    targets = {mode: out / f"rendered_{mode}.wav" for mode in AB_MODES}
+    if not overwrite:
+        for target in targets.values():
+            if target.exists():
+                raise FileExistsError(f"refusing to overwrite existing audio: {target}")
     parsed = {mode: read_midi_file(midi_paths[mode]) for mode in AB_MODES}
     if duration_s is None:
         shared_duration = max(
@@ -462,7 +547,7 @@ def render_variants_to_wav(
     shared_duration = max(0.05, shared_duration)
     rendered: dict[str, dict[str, Any]] = {}
     for mode in AB_MODES:
-        target = out / f"rendered_{mode}.wav"
+        target = targets[mode]
         rendered[mode] = render_midi_to_wav(
             midi_paths[mode],
             target,
@@ -473,6 +558,13 @@ def render_variants_to_wav(
             overwrite=overwrite,
         )
     return rendered
+
+
+def _clip_filename(mode: str, index: int, item: dict[str, Any]) -> str:
+    return (
+        f"{mode}_{index:03d}_p{int(item['pitch']):03d}_"
+        f"{float(item['start']):07.3f}s.wav"
+    )
 
 
 def extract_filtered_clips(
@@ -492,6 +584,14 @@ def extract_filtered_clips(
         raise ValueError("pre_s and post_s must be non-negative")
     out = Path(output_dir).expanduser().resolve()
     out.mkdir(parents=True, exist_ok=True)
+    planned: list[Path] = []
+    for mode in ("off", "light", "medium"):
+        for index, item in enumerate(filtered_notes_by_mode.get(mode, []) or [], start=1):
+            planned.append(out / _clip_filename(mode, index, item))
+    if not overwrite:
+        for target in planned:
+            if target.exists():
+                raise FileExistsError(f"refusing to overwrite existing audio: {target}")
     source = Path(source_audio_path).expanduser().resolve()
     audio = load_audio(source, target_sample_rate=int(sample_rate), mono=True)
     samples = np.asarray(audio.samples, dtype=np.float32)
@@ -519,8 +619,7 @@ def extract_filtered_clips(
                 ramp = np.linspace(0.0, 1.0, fade, dtype=np.float32)
                 clip[:fade] *= ramp
                 clip[-fade:] *= ramp[::-1]
-            pitch = int(row["pitch"])
-            filename = f"{mode}_{index:03d}_p{pitch:03d}_{note_start:07.3f}s.wav"
+            filename = _clip_filename(mode, index, row)
             target = out / filename
             _write_wav_atomic(target, clip, sr, subtype="PCM_16", overwrite=overwrite)
             row["audition_clip"] = {
@@ -557,6 +656,48 @@ def generate_cleanup_ab(
     out.mkdir(parents=True, exist_ok=True)
     variants = compute_cleanup_variants(result)
     report = build_comparison(result, variants)
+    failed_safety = [
+        key
+        for key, passed in report["safety"].items()
+        if not bool(passed)
+    ]
+    if not report["raw_equals_off"] and "raw_equals_off" not in failed_safety:
+        failed_safety.append("raw_equals_off")
+    if failed_safety:
+        raise ValueError(
+            "cleanup A/B safety validation failed: " + ", ".join(failed_safety)
+        )
+    # Validate the clip source before creating any outputs.  A missing or
+    # unreadable input must not leave a half-written bundle that blocks the
+    # default no-overwrite retry.
+    if extract_clips:
+        clip_source = (
+            Path(source_audio_path or result.input_path).expanduser().resolve()
+        )
+        load_audio(clip_source, target_sample_rate=int(render_sample_rate), mono=True)
+    if not overwrite:
+        planned = [
+            out / "raw_off.mid",
+            out / "cleaned_light.mid",
+            out / "cleaned_medium.mid",
+            out / "ab_report.json",
+        ]
+        if render_audio:
+            planned.extend(out / "rendered" / f"rendered_{mode}.wav" for mode in AB_MODES)
+        if extract_clips:
+            for mode in AB_MODES:
+                planned.extend(
+                    out / "clips" / _clip_filename(mode, index, item)
+                    for index, item in enumerate(
+                        report["modes"][mode]["filtered_notes"], start=1
+                    )
+                )
+        existing = [path for path in planned if path.exists()]
+        if existing:
+            raise FileExistsError(
+                "refusing to overwrite existing A/B output(s): "
+                + ", ".join(str(path) for path in existing[:5])
+            )
     midi_paths = write_variant_midis(result, variants, out, overwrite=overwrite)
     report["artifacts"]["midi"] = {
         mode: Path(path).name for mode, path in midi_paths.items()
@@ -617,6 +758,7 @@ def run_cleanup_ab(
     model_manager: Any | None = None,
     render_audio: bool = True,
     extract_clips: bool = True,
+    overwrite: bool = False,
 ) -> dict[str, Any]:
     """Transcribe once, keep raw outputs, and produce off/light/medium A/B files."""
 
@@ -628,6 +770,17 @@ def run_cleanup_ab(
         out = (Path.cwd() / "ab_outputs" / f"{stamp}_{input_path.stem}").resolve()
     else:
         out = Path(output_dir).expanduser().resolve()
+    if not overwrite and out.exists():
+        conflicts = [
+            path
+            for path in (out / "base", out / "ab")
+            if path.exists() and any(path.iterdir())
+        ]
+        if conflicts:
+            raise FileExistsError(
+                "refusing to reuse existing A/B output directory without overwrite=True: "
+                + ", ".join(str(path) for path in conflicts)
+            )
     out.mkdir(parents=True, exist_ok=True)
     base_dir = out / "base"
     result = run_pipeline(
@@ -643,7 +796,7 @@ def run_cleanup_ab(
         source_audio_path=input_path,
         render_audio=render_audio,
         extract_clips=extract_clips,
-        overwrite=True,
+        overwrite=overwrite,
     )
     bundle["result"] = result
     bundle["base_dir"] = str(base_dir)

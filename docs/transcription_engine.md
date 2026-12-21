@@ -165,9 +165,16 @@
 - **不覆盖原始 MIDI 的三份结果**：`generate_cleanup_ab` 写入独立目录（默认
   `ab/`）：`raw_off.mid` 是原始 `raw.mid` 的逐字节副本，`cleaned_light.mid` 与
   `cleaned_medium.mid` 由现有 `export_midi` 使用同一条节拍网格/EOT Tempo Map 另存；
-  对受保护原始路径或已存在文件默认拒绝覆盖（`FileExistsError`/`ValueError`）。
+  对受保护原始路径（含硬链接）或已存在文件默认拒绝覆盖（`FileExistsError`/
+  `ValueError`），包括 `ab_report.json`，且写 `raw_off.mid` 使用临时文件原子替换；
+  三个变体 MIDI 写出后均执行 `validate_midi` 回读校验，失败不会假报成功。
+  `run_cleanup_ab`/CLI 默认拒绝复用非空的 `base/` 或 `ab/`，确认复用需显式
+  `--overwrite`；`ab_report.json` 的 `raw_equals_off` 与 `safety` 不变量由音符
+  多重集合、共享 beat grid 和原始 MIDI 哈希实际测量，任一不成立即停止生成。
 - **同一音源渲染三份 MIDI 试听**：`midi_io.read_midi_file` 从实际导出的三个 MIDI
-  回读音符（支持多轨、变 tempo、CC64），`render_variants_to_wav` 使用同一个确定性
+  回读音符（支持多轨、变 tempo、CC64；type 2 的独立时间线明确拒绝），
+  `apply_sustain_pedal` 按 MIDI 通道把已松键但仍在踩踏板区间内的音延长到抬踏板，
+  `render_variants_to_wav` 使用同一个确定性
   钢琴加性音色（`synthetic.render_notes` 的 piano preset）和同一时长/采样率渲染
   `rendered_off/light/medium.wav`；三份时长、采样率与渲染器一致，被过滤音符不同的
   版本音频确实不同。
@@ -178,7 +185,7 @@
 - **入口**：
   - 命令行：`python -m transcription_engine ab <音频> --output-dir <目录>`
     （沿用 transcribe 的 `--mode/--cleanup/--threshold/...` 选项；原始输出在
-    `base/`，A/B 产物在 `ab/`）。
+    `base/`，A/B 产物在 `ab/`；复用同一目录需显式 `--overwrite`）。
   - Streamlit：新版独立引擎结果区新增“清理结果 A/B 验证（原始 / light / medium）”
     表格、三份渲染试听播放器、各模式被过滤音符明细与逐音局部源音频播放器；首次
     渲染后缓存在会话状态，报告可下载为 `ab_report.json`。
@@ -200,12 +207,15 @@
    声音延长到抬踏板而标注保留键释放时长）、长音与相邻音重叠（长低音/内声部 +
    相邻旋律音重叠约 0.10 s）、强弱变化（velocity 26→118→32）、不规则节奏
    （0.35–0.61 s 非等距拍点 + 0.37 比例切分内声部）。
-2. **真实钢琴录音 3 段**（`benchmark_data/piano/real/`）：MAESTRO v3.0.0 真实独奏
-   钢琴音频（Liszt《超技练习曲 No.1 Preludio》、Chopin《Op.10 No.2》、
-   Schubert《Moment musical No.3》），ASAP performance MIDI 标注（含 CC64 踏板）
-   与 ASAP 人工 `performance_beats` 拍点；只做单声道混合与 22050 Hz PCM16 重采样，
-   不裁剪/不平移。许可为 **CC BY-NC-SA 4.0**（仅作非商业研究/测试夹具，原始成员与
-   SHA256 见 `benchmark_data/piano/real/manifest.json` 和 README）。
+  2. **真实钢琴录音 3 段**（`benchmark_data/piano/real/`）：MAESTRO v3.0.0 真实独奏
+  钢琴音频（Liszt《超技练习曲 No.1 Preludio》、Chopin《Op.10 No.2》、
+  Schubert《Moment musical No.3》），ASAP performance MIDI 标注（含 CC64 踏板）
+  与 ASAP 人工 `performance_beats` 拍点；只做单声道混合与 22050 Hz PCM16 重采样，
+  不裁剪/不平移。许可为 **CC BY-NC-SA 4.0**（仅作非商业研究/测试夹具，原始成员与
+   SHA256 见 `benchmark_data/piano/real/manifest.json` 和 README）。这 3 段来自
+  MAESTRO `train` 1 段、`validation` 2 段，**不是独立的 held-out test split**；
+  加载时会实际核验音频/MIDI 的 SHA256 与字节数，不匹配即失败，报告中也会写出
+  实际配置、用例数和 splits。
 
 每个用例/夹具只识别一次，用同一证据计算 `off/light/medium`。除音符
 P/R/F1（精确 MIDI 音高 + onset ≤50 ms 一对一）、Onset/Offset 平均绝对误差（ms）和
@@ -361,10 +371,13 @@ WAV/FLAC/OGG/MP3 由 libsndfile 读取；M4A 等其他容器需要 FFmpeg 在 PA
 ONNX 多音高后端、CQT-NMF、onset、节拍（含变速/切分/三连音/手动 BPM）、
 音符解码、泛音过滤、事件融合、声部归属、量化、MIDI 导出与回读、评估指标、
 11 个合成标注场景、2 个真实 GuitarSet 夹具、CLI 与 AppTest 加载；
-第三阶段新增 MIDI 回读（多轨/变速 tempo/CC64）、清理 A/B 统计/变体一致性/渲染确定性/
-局部切片/不覆盖原始文件保护、缺音频证据保留并标记的安全门、CLI `ab`、UI A/B 面板，
-以及钢琴 10 类合成 + 3 段真实 MAESTRO/ASAP 回归闸门。
-最终本地运行结果：**141 passed in 49.20s**（2026-12-21，`pytest -q` 全量）。
+  第三阶段新增 MIDI 回读（多轨/变速 tempo/CC64/type 2 拒绝）、清理 A/B 统计/
+  不变量实测/变体 MIDI 回读/渲染确定性/踏板延音试听/局部切片/不覆盖与硬链接保护、
+  缺音频证据保留并标记的安全门、CLI `ab` 的 `--overwrite`、UI A/B 面板与含 A/B
+  的全量 ZIP，以及钢琴 10 类合成 + 3 段真实 MAESTRO/ASAP 回归闸门、夹具哈希校验、
+  真实 splits 标注和证据文档一致性测试。
+  最终本地运行结果：**154 passed**（2026-12-21，`pytest -q` 全量，含 model、
+  benchmark、real_audio 标记）。
 
 合成场景位于 `transcription_engine/synthetic.py`：单音旋律、钢琴和弦、
 低音+右手和弦、三声部复调、快速十六分、切分音、三连音、90→140 BPM 渐快、
@@ -463,6 +476,10 @@ GPU 峰值记录。要实测 GPU 显存需换 `onnxruntime-gpu` 后重跑。
 10. **没有真实音频训练/调参集之外泛化结论**；没有声称在真实多声部密集混音
     上达成某个 F1。所有已实现功能均有测试，但“测试通过”只表示行为符合这些
     测试和已知限制，不是对任意输入准确性的保证。
+11. **钢琴真实夹具不是独立留出集**：3 段真实录音来自 MAESTRO `train`/`validation`
+    （1 段 train、2 段 validation），只用于可复现回归；默认 `light` 仍会删除 1 个
+    已匹配真实音符、`medium` 删除 3 个，这是第二阶段冻结规则的已知风险，尚未改
+    阈值。详见 [第三阶段验证报告](third_stage_validation.md)。
 
 可继续做的工作：更丰富的真实多乐器数据（许可允许的）、声部/乐器专用模型、
 音源分离可选 adapter、Downbeat/拍号训练模型、流式长音频与更精确的尾音/力度

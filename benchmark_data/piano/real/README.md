@@ -6,6 +6,12 @@ piano regression reproducible without a multi-gigabyte download.  They are
 or inference, and their metrics are **never** averaged with the synthetic
 piano group.
 
+They are regression fixtures from MAESTRO `train` (1 performance) and
+`validation` (2 performances); they are **not an independent held-out test
+split**.  Do not present the real-group numbers as held-out generalization.
+The loader verifies each bundled audio/MIDI SHA256 and byte count against
+`manifest.json`.
+
 ## Source, license and modification
 
 - Audio and performance MIDI: **MAESTRO v3.0.0**

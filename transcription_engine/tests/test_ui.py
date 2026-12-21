@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import shutil
+import zipfile
 from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
@@ -67,6 +68,15 @@ def test_new_engine_streamlit_tab_runs_and_shows_outputs(project_root, tmp_path)
         for mode in ("off", "light", "medium"):
             assert (ab_dir / "rendered" / f"rendered_{mode}.wav").is_file()
         assert (ab_dir / "raw_off.mid").read_bytes() == (task / "score" / "raw.mid").read_bytes()
+        with zipfile.ZipFile(task / "engine_results.zip") as archive:
+            names = set(archive.namelist())
+        assert "score/raw.mid" in names
+        assert "score/ab/ab_report.json" in names
+        assert "score/ab/raw_off.mid" in names
+        assert "score/ab/cleaned_light.mid" in names
+        assert "score/ab/cleaned_medium.mid" in names
+        for mode in ("off", "light", "medium"):
+            assert f"score/ab/rendered/rendered_{mode}.wav" in names
         cleanup_select = next(
             widget for widget in at.selectbox if widget.key == "new_engine_cleanup"
         )

@@ -17,6 +17,7 @@ outputs/
 
 # 本地运行产物
 *.log
+pytest-of-*/
 engine_outputs/
 benchmark_outputs/
 models/*/*.part

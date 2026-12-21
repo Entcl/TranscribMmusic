@@ -19,6 +19,9 @@ The two groups are not interchangeable evidence:
 - The real group verifies behaviour on actual acoustic piano recordings with
   human performance MIDI/beat annotations.  It is non-commercial licensed test
   data only; it is not used for training, inference weights or app assets.
+  Its three bundled performances come from MAESTRO `train` (1) and
+  `validation` (2); they are reproducible regression fixtures, **not an
+  independent held-out test split**.
 
 ## Synthetic group
 
@@ -41,4 +44,5 @@ duration, while the audio models acoustic ringing until pedal-up.
 See `real/README.md` and `real/manifest.json` for per-file provenance,
 source members, license attribution and SHA256 hashes.  The real group is
 excluded from the shipped application runtime and is only referenced by the
-piano benchmark and its tests.
+piano benchmark and its tests.  Loading a fixture verifies the actual
+audio/MIDI SHA256 and byte counts against the manifest.

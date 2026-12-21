@@ -40,6 +40,9 @@ Basic Pitch ONNX（高精度）/ 内置 CQT 谐波 KL-NMF（快速）、独立�
 运行钢琴专项回归（10 类确定性合成钢琴 + 3 段真实 MAESTRO/ASAP 标注录音，合成与真实
 分组统计、绝不混算）。报告见 [钢琴专项回归报告](docs/benchmarks/piano_regression_report.md)
 与 [A/B 示例](docs/benchmarks/cleanup_ab_piano_256s_example.json)。
+第三阶段验证的范围、修复项、测试结果与残余风险见
+[第三阶段验证报告](docs/third_stage_validation.md)。`ab` 默认拒绝覆盖已有输出，
+确认复用同一目录时需显式添加 `--overwrite`。
 
 > 已测真实数据只有两段 GuitarSet 木吉他（solo/comp），不是商业多乐器混音；
 > 合成标注基准很高，但真实 comp 的音符 F1 为 0.772、Beat F1 为 0.536。
@@ -166,6 +169,10 @@ beat_this 权重位置：
   标记 `suspect_*` 的安全门。默认 `cleanup_mode=light`、阈值、节拍/量化/清理规则与
   `cleanup_report.json` 格式不变；141 项自动测试全部通过。真实组实测默认 `light`
   仍误删 1 个已匹配极短弱起音、`medium` 误删 3 个（详见报告已知局限），未改基线。
+- **2.0.0-alpha.1（第三阶段验证）**：补齐 A/B 产物不覆盖/硬链接保护、真实不变量的
+  实测与失败即停、变体 MIDI 回读校验、CC64 踏板的同音色试听、UI 全量 ZIP 收录
+  `ab/`、钢琴夹具哈希校验与真实配置/splits 标注，并修正快速起音/同时起音的参考
+  统计口径；新增回归与证据文档。全量 **154 passed**，未改清理规则与默认配置。
 - **v1.2.1（core）**：只保留音频转 MIDI、质量检测、吉他六线谱三个页面；移除双 MIDI 对照、局部对齐与重扒。源码通过语法编译；构建环境没有 Streamlit，未做 Windows 端到端实测。
 - **2.0.0-alpha.1（第二阶段误识别清理优化）**：新增可选误识别清理强度
   关闭/轻度/中度（默认轻度），结合置信度、CQT 基频能量、起音激活与声部连续性

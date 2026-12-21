@@ -174,7 +174,10 @@ def _pedal_down_intervals(
 ) -> list[tuple[float, float]]:
     intervals: list[tuple[float, float]] = []
     down_at: float | None = None
-    for time_s, value in sorted(pedal_events, key=lambda item: (item[0], item[1])):
+    ordered = sorted(
+        enumerate(pedal_events), key=lambda item: (float(item[1][0]), item[0])
+    )
+    for _index, (time_s, value) in ordered:
         if int(value) >= 64 and down_at is None:
             down_at = float(time_s)
         elif int(value) < 64 and down_at is not None:
@@ -786,6 +789,7 @@ def _manifest(root: str | Path | None = None) -> dict[str, Any]:
 
 
 def available_real_piano_fixtures(root: str | Path | None = None) -> list[str]:
+    base = Path(root).expanduser().resolve() if root is not None else PIANO_DATA_DIR / "real"
     try:
         manifest = _manifest(root)
     except FileNotFoundError:
@@ -793,7 +797,10 @@ def available_real_piano_fixtures(root: str | Path | None = None) -> list[str]:
     return [
         row["name"]
         for row in manifest.get("fixtures", [])
-        if row.get("audio_file") and row.get("midi_file")
+        if row.get("audio_file")
+        and row.get("midi_file")
+        and (base / row["audio_file"]).is_file()
+        and (base / row["midi_file"]).is_file()
     ]
 
 
@@ -814,6 +821,38 @@ def load_real_piano_fixture(
         raise FileNotFoundError(
             f"missing real piano fixture files: {audio_path} / {midi_path}"
         )
+    expected_audio_sha = row.get("audio_sha256")
+    expected_midi_sha = row.get("midi_sha256")
+    if not expected_audio_sha or not expected_midi_sha:
+        raise ValueError(
+            f"real piano fixture {name!r} has no audio/midi SHA256 in the manifest"
+        )
+    actual_audio_sha = _sha256_path(audio_path)
+    actual_midi_sha = _sha256_path(midi_path)
+    if actual_audio_sha != expected_audio_sha:
+        raise ValueError(
+            f"real piano fixture {name!r} audio SHA256 mismatch: "
+            f"expected {expected_audio_sha}, got {actual_audio_sha}"
+        )
+    if actual_midi_sha != expected_midi_sha:
+        raise ValueError(
+            f"real piano fixture {name!r} MIDI SHA256 mismatch: "
+            f"expected {expected_midi_sha}, got {actual_midi_sha}"
+        )
+    expected_audio_bytes = row.get("audio_bytes")
+    expected_midi_bytes = row.get("midi_bytes")
+    if expected_audio_bytes is not None and audio_path.stat().st_size != int(
+        expected_audio_bytes
+    ):
+        raise ValueError(
+            f"real piano fixture {name!r} audio byte count does not match the manifest"
+        )
+    if expected_midi_bytes is not None and midi_path.stat().st_size != int(
+        expected_midi_bytes
+    ):
+        raise ValueError(
+            f"real piano fixture {name!r} MIDI byte count does not match the manifest"
+        )
     midi = read_midi_file(midi_path, source=name)
     info = sf.info(str(audio_path))
     metadata = {
@@ -822,6 +861,8 @@ def load_real_piano_fixture(
         "original_audio_sha256": row.get("original_audio_sha256"),
         "audio_sha256": row.get("audio_sha256"),
         "midi_sha256": row.get("midi_sha256"),
+        "audio_sha256_verified": True,
+        "midi_sha256_verified": True,
         "asap_midi_performance": row.get("asap_midi_performance"),
         "asap_annotation_tsv": row.get("asap_annotation_tsv"),
         "asap_annotation_tsv_sha256": row.get("asap_annotation_tsv_sha256"),
@@ -856,6 +897,11 @@ def reference_descriptors(
     durations = np.asarray([note.duration for note in note_list], dtype=np.float64)
     velocities = [int(note.velocity) for note in note_list]
     starts = sorted(float(note.start) for note in note_list)
+    distinct_starts = (
+        np.unique(np.round(np.asarray(starts, dtype=np.float64), 6))
+        if starts
+        else np.array([], dtype=np.float64)
+    )
     events: list[tuple[float, int]] = []
     for note in note_list:
         events.append((float(note.start), 1))
@@ -867,10 +913,7 @@ def reference_descriptors(
         max_polyphony = max(max_polyphony, active)
     beats = np.asarray(list(beat_times), dtype=np.float64)
     beat_intervals = np.diff(beats) if len(beats) > 1 else np.array([], dtype=np.float64)
-    onset_groups: dict[int, int] = {}
-    for value in starts:
-        bucket = int(round(value / 0.035))
-        onset_groups[bucket] = onset_groups.get(bucket, 0) + 1
+    simultaneous_groups = len(_chord_clusters(note_list))
     pedal_count = len(list(pedal_events or []))
     return {
         "note_count": len(note_list),
@@ -887,11 +930,13 @@ def reference_descriptors(
         "duration_ms_max": round(float(np.max(durations)) * 1000.0, 2) if len(durations) else None,
         "max_polyphony": int(max_polyphony),
         "fast_onset_interval_count_le_80ms": int(
-            np.count_nonzero(np.diff(np.asarray(starts)) <= 0.08 + 1e-9)
-        ) if len(starts) > 1 else 0,
-        "simultaneous_onset_groups_ge3": int(
-            sum(1 for count in onset_groups.values() if count >= 3)
-        ),
+            np.count_nonzero(
+                (np.diff(distinct_starts) > 1e-9)
+                & (np.diff(distinct_starts) <= 0.08 + 1e-9)
+            )
+        ) if len(distinct_starts) > 1 else 0,
+        "distinct_onset_count": int(len(distinct_starts)),
+        "simultaneous_onset_groups_ge3": simultaneous_groups,
         "pedal_event_count": pedal_count,
         "beat_count": int(len(beats)),
         "beat_interval_min_s": round(float(np.min(beat_intervals)), 4) if len(beat_intervals) else None,
@@ -1257,6 +1302,8 @@ def _run_one_piano_case(
     started = time.perf_counter()
     result = run_pipeline(audio_path, config=config, output_dir=run_dir)
     elapsed = time.perf_counter() - started
+    raw_midi_path = result.files.get("raw_midi")
+    raw_hash_before = _sha256_path(raw_midi_path)
     variants = compute_cleanup_variants(result)
     estimated_beats = (
         result.beat_grid.beat_times.tolist() if result.beat_grid is not None else []
@@ -1299,6 +1346,14 @@ def _run_one_piano_case(
             "marked_notes": [dict(item) for item in report.marked_notes],
             "note_stats": summarize_notes(variants[mode]["notes"]),
         }
+    raw_hash_after = _sha256_path(raw_midi_path)
+    raw_notes_equal_off = list(result.notes) == list(variants["off"]["notes"])
+    raw_midi_unchanged = bool(
+        raw_hash_before is not None and raw_hash_before == raw_hash_after
+    )
+    beat_grid_reused = all(
+        variants[mode].get("beat_grid") is result.beat_grid for mode in AB_MODES
+    )
     record: dict[str, Any] = {
         "name": name,
         "title": title,
@@ -1336,15 +1391,18 @@ def _run_one_piano_case(
         "modes": modes_payload,
         "safety": safety,
         "invariants": {
-            "raw_midi_sha256": _sha256_path(result.files.get("raw_midi")),
-            "raw_notes_unchanged_by_cleanup_evidence": list(result.notes)
-            == list(variants["off"]["notes"]),
-            "beat_grid_single_run_reused_for_all_modes": True,
+            "raw_midi_sha256_before": raw_hash_before,
+            "raw_midi_sha256": raw_hash_after,
+            "raw_midi_unchanged_by_cleanup_evidence": raw_midi_unchanged,
+            "raw_notes_unchanged_by_cleanup_evidence": raw_notes_equal_off,
+            "beat_grid_single_run_reused_for_all_modes": beat_grid_reused,
             "surviving_notes_exact_raw_subset_all_modes": all(
                 bool(safety["modes"][mode]["note_voice_labels_and_timing_preserved"])
                 for mode in ("light", "medium")
             ),
-            "raw_equals_off": True,
+            "raw_equals_off": bool(
+                raw_notes_equal_off and raw_midi_unchanged and beat_grid_reused
+            ),
         },
         "mismatches_raw": _mismatch_examples(reference_notes, result.notes),
         "warnings": result.diagnostics.get("warnings", []),
@@ -1377,6 +1435,10 @@ def benchmark_piano_synthetic(
     output.mkdir(parents=True, exist_ok=True)
     base = base_config or TranscriptionConfig()
     cases = build_piano_suite(case_names)
+    if not cases:
+        raise ValueError(
+            "No synthetic piano cases selected; pass at least one case name"
+        )
     audio_dir = output / "audio"
     annotation_dir = output / "annotations"
     audio_dir.mkdir(parents=True, exist_ok=True)
@@ -1417,7 +1479,7 @@ def benchmark_piano_synthetic(
         "platform": platform.platform(),
         "license": "Generated locally in this repository; no external audio or labels.",
         "warning": (
-            "These ten cases are deterministic additive piano-like synthetic mixtures with exact "
+            f"These {len(records)} cases are deterministic additive piano-like synthetic mixtures with exact "
             "generated labels and standard MIDI annotation files. They test regression and cleanup "
             "safety; they are not real recordings and are never averaged with the real piano group."
         ),
@@ -1482,6 +1544,13 @@ def benchmark_piano_real(
         records.append(record)
         if progress is not None:
             progress(index, len(requested), name, "done")
+    split_counts: dict[str, int] = {}
+    for record in records:
+        split = str(record["fixture"].get("maestro_split", "unknown"))
+        split_counts[split] = split_counts.get(split, 0) + 1
+    split_text = ", ".join(
+        f"{split}={count}" for split, count in sorted(split_counts.items())
+    )
     return {
         "report_type": "piano_real_regression",
         "data_kind": "real_piano_recordings",
@@ -1494,7 +1563,9 @@ def benchmark_piano_real(
             "Real acoustic piano recordings from MAESTRO v3.0.0 with ASAP performance MIDI and human "
             "beat annotations. Not synthetic, not mixed with synthetic averages, and not a commercial "
             "multi-instrument mix. MIDI note_off is key release; sustain-pedal ringing extends acoustic "
-            "offsets and is reported as offset error."
+            "offsets and is reported as offset error. Selected MAESTRO splits: "
+            f"{split_text}. These bundled fixtures are regression fixtures, not an independent "
+            "held-out test split."
         ),
         "metric_definition": (
             "Note Precision/Recall/F1: exact MIDI pitch and absolute onset error <= 50 ms, "
@@ -1661,6 +1732,43 @@ def _safety_table(records: Sequence[dict[str, Any]]) -> list[str]:
     return lines
 
 
+def _describe_config(record: dict[str, Any]) -> str:
+    config = record.get("config") or {}
+    mode = str(config.get("mode", "unknown"))
+    mode_label = {
+        "high_accuracy": "高精度（Basic Pitch ONNX）",
+        "fast": "快速（内置 CQT 谐波 KL-NMF）",
+    }.get(mode, mode)
+    threshold = config.get("pitch_confidence_threshold")
+    min_duration = config.get("min_note_duration_s")
+    duration_text = (
+        f"{float(min_duration) * 1000.0:.0f} ms"
+        if isinstance(min_duration, (int, float))
+        else "未知"
+    )
+    voices = config.get("voice_count")
+    return (
+        f"识别模式={mode_label}，音高阈值={threshold}，最短音符={duration_text}，"
+        f"量化={config.get('quantization', 'unknown')}，"
+        f"声部数={voices if voices is not None else '自动'}，"
+        f"清理默认={config.get('cleanup_mode', 'unknown')}，"
+        f"设备={config.get('device', 'unknown')}"
+    )
+
+
+def _config_markdown_line(records: Sequence[dict[str, Any]]) -> str:
+    configurations = sorted({_describe_config(record) for record in records})
+    if len(configurations) == 1:
+        return (
+            f"- 实际配置：{configurations[0]}。每个用例只识别一次；"
+            "off/light/medium 由该次证据重新计算清理变体。"
+        )
+    return (
+        "- 实际配置：本次用例使用了多个配置（逐用例的 `config` 字段见 "
+        "`piano_results.json`）；每个用例只识别一次，三种清理模式共用该次证据。"
+    )
+
+
 def render_piano_markdown(report: dict[str, Any]) -> str:
     lines = [
         "# 钢琴专项回归测试报告",
@@ -1668,8 +1776,6 @@ def render_piano_markdown(report: dict[str, Any]) -> str:
         f"- 生成时间：{report['created_at']}",
         f"- 引擎版本：{report['engine_version']}",
         f"- 平台：{report['platform']}",
-        f"- 配置：高精度 Basic Pitch ONNX（CPU）默认阈值 0.50、最短音符 50 ms、未量化，"
-        "每个用例只做一次识别，off/light/medium 来自同一份证据。",
         "",
         "> 合成测试与真实钢琴录音严格分组统计，**不混合、不报告跨组合并均值**。",
         "> 指标定义：音符匹配为精确 MIDI 音高且起始绝对误差 ≤ 50 ms 的一对一最大匹配；"
@@ -1680,11 +1786,13 @@ def render_piano_markdown(report: dict[str, Any]) -> str:
     if synthetic is not None:
         lines.extend(
             [
-                "## 一、合成钢琴测试集（10 类，确定性合成 + 标准 MIDI 标注）",
+                f"## 一、合成钢琴测试集（{synthetic['case_count']} 类，确定性合成 + 标准 MIDI 标注）",
                 "",
                 f"- 用例数：{synthetic['case_count']}；数据来源：确定性加性谐波钢琴合成，"
                 "标签为构造真值并同步写出标准 MIDI 标注文件。",
                 "- **这不是真实录音**；只用于功能回归与清理安全性验证，不能外推到商业录音。",
+                "",
+                _config_markdown_line(synthetic["cases"]),
                 "",
                 "### 1.1 各用例指标（按清理模式分表）",
                 "",
@@ -1714,6 +1822,13 @@ def render_piano_markdown(report: dict[str, Any]) -> str:
         )
     real = report.get("real")
     if real is not None:
+        split_counts: dict[str, int] = {}
+        for record in real["fixtures"]:
+            split = str(record["fixture"].get("maestro_split", "unknown"))
+            split_counts[split] = split_counts.get(split, 0) + 1
+        split_text = "、".join(
+            f"{split} {count} 段" for split, count in sorted(split_counts.items())
+        )
         lines.extend(
             [
                 "## 二、真实钢琴录音测试（MAESTRO v3.0.0 + ASAP 人工拍点）",
@@ -1722,8 +1837,12 @@ def render_piano_markdown(report: dict[str, Any]) -> str:
                 "音符标注为 ASAP performance MIDI（note_on/note_off + CC64 延音踏板），"
                 "拍点标注为 ASAP 人工 `performance_beats`。",
                 f"- 许可与署名：{real['license']} — {real['attribution']}",
+                f"- MAESTRO splits：{split_text}；这些是随仓库提供的可复现回归夹具，"
+                "**不是独立的 held-out test split**。",
                 "- 真实音频仅做单声道混合与 22050 Hz 重采样，不裁剪、不平移时间；"
                 "原始 MAESTRO 成员与 SHA256 记录在 `benchmark_data/piano/real/manifest.json`。",
+                "",
+                _config_markdown_line(real["fixtures"]),
                 "",
                 "### 2.1 真实夹具描述（来自标注 MIDI / ASAP 拍点）",
                 "",

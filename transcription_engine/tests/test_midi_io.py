@@ -1,9 +1,17 @@
 from __future__ import annotations
 
 import mido
+import numpy as np
 import pytest
+import soundfile as sf
 
-from transcription_engine.midi_io import read_midi_file, read_midi_notes
+from transcription_engine.ab_compare import render_midi_to_wav
+from transcription_engine.midi_io import (
+    apply_sustain_pedal,
+    read_midi_file,
+    read_midi_notes,
+)
+from transcription_engine.models import NoteEvent
 
 
 def _write_midi(path, tracks, *, ticks_per_beat=480):
@@ -74,3 +82,73 @@ def test_read_midi_pairs_repeated_overlapping_notes_fifo(tmp_path):
     assert ordered[0].end == pytest.approx(0.2, abs=1e-9)
     assert ordered[1].start == pytest.approx(0.1, abs=1e-9)
     assert ordered[1].end == pytest.approx(0.4, abs=1e-9)
+
+
+def test_apply_sustain_pedal_is_channel_aware_and_stops_at_pedal_up():
+    notes = [
+        NoteEvent(60, 0.0, 0.5, voice=0),
+        NoteEvent(64, 0.0, 0.5, voice=1),
+        NoteEvent(67, 0.2, 1.0, voice=0),
+        NoteEvent(72, 0.6, 1.2, voice=0),
+    ]
+    pedal_events = [
+        {"time_s": 0.2, "value": 127, "channel": 0, "track": 0},
+        {"time_s": 1.0, "value": 0, "channel": 0, "track": 0},
+    ]
+    sounding = apply_sustain_pedal(notes, pedal_events)
+    assert sounding[0].end == pytest.approx(1.0)
+    assert sounding[1].end == pytest.approx(0.5)  # channel 1 is not pedalled
+    assert sounding[2].end == pytest.approx(1.0)  # ends at pedal-up: unchanged
+    assert sounding[3].end == pytest.approx(1.2)  # starts after the pedal interval
+
+
+def test_render_midi_to_wav_holds_notes_until_cc64_pedal_up(tmp_path):
+    def _write(path, *, pedal: bool):
+        messages = [
+            (0, mido.Message("note_on", channel=0, note=60, velocity=90)),
+        ]
+        if pedal:
+            messages.append(
+                (0, mido.Message("control_change", channel=0, control=64, value=127))
+            )
+        messages.append((96, mido.Message("note_off", channel=0, note=60, velocity=0)))
+        if pedal:
+            messages.append(
+                (864, mido.Message("control_change", channel=0, control=64, value=0))
+            )
+        messages.append((0, mido.MetaMessage("end_of_track")))
+        return _write_midi(path, [[(0, mido.MetaMessage("end_of_track"))], messages])
+
+    dry_midi = _write(tmp_path / "dry.mid", pedal=False)
+    pedal_midi = _write(tmp_path / "pedal.mid", pedal=True)
+    dry = render_midi_to_wav(
+        dry_midi, tmp_path / "dry.wav", duration_s=1.2, sample_rate=22050
+    )
+    wet = render_midi_to_wav(
+        pedal_midi, tmp_path / "wet.wav", duration_s=1.2, sample_rate=22050
+    )
+    assert dry["sustained_note_count"] == 0
+    assert dry["pedal_event_count"] == 0
+    assert wet["sustained_note_count"] == 1
+    assert wet["pedal_event_count"] == 2
+    assert wet["wav_sha256"] != dry["wav_sha256"]
+    dry_audio, _ = sf.read(tmp_path / "dry.wav", dtype="float32")
+    wet_audio, _ = sf.read(tmp_path / "wet.wav", dtype="float32")
+    start, end = int(0.3 * 22050), int(0.85 * 22050)
+    dry_rms = float(np.sqrt(np.mean(dry_audio[start:end] ** 2)))
+    wet_rms = float(np.sqrt(np.mean(wet_audio[start:end] ** 2)))
+    assert dry_rms == pytest.approx(0.0, abs=1e-6)
+    assert wet_rms > 0.01
+
+
+def test_read_midi_rejects_type_2_timeline_merging(tmp_path):
+    midi = mido.MidiFile(type=2, ticks_per_beat=480)
+    for pitch in (60, 64):
+        track = mido.MidiTrack()
+        track.append(mido.Message("note_on", channel=0, note=pitch, velocity=80, time=0))
+        track.append(mido.Message("note_off", channel=0, note=pitch, velocity=0, time=120))
+        midi.tracks.append(track)
+    path = tmp_path / "type2.mid"
+    midi.save(str(path))
+    with pytest.raises(ValueError, match="MIDI type 2"):
+        read_midi_file(path)
