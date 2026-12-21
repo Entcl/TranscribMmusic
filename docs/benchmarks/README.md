@@ -46,6 +46,17 @@ Conventions:
   clearly separate diagnostic hypotheses, not extra matches.  Per-missed-note
   evidence is in `fixtures[].recall_diagnostics.reference_notes[].evidence` of
   the JSON (status `missed`).
+- The same report separates valid evidence windows from nearest-frame fallback
+  values.  Fallback values are retained only for manual inspection and never
+  enter activation-threshold flags, distributions or strata; windows without
+  a valid sampled frame have threshold status `unavailable`.  Its read-only
+  candidate trace follows decoded candidates through fusion and voice
+  assignment to `result.notes`, and reports 24 of the 35 unmatched candidates
+  as truly lost before that endpoint (23 same-pitch continuation merges and
+  1 overtone filter); the other 11 remain in `result.notes` but have final
+  onset errors of 54.369–79.369 ms, outside the unchanged 50 ms match tolerance.
+  Cleanup variants, quantization and MIDI export occur after `result.notes`
+  and are not reported as loss stages.
 - Synthetic cases are additive harmonic mixtures with exact generated labels.
   They verify behaviour/regressions and are not evidence for commercial music.
 - The real fixtures are official GuitarSet acoustic guitar recordings with

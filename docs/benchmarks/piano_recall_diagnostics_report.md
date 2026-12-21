@@ -1,9 +1,9 @@
 # 第四阶段第一项：真实钢琴漏音诊断报告
 
 - 报告类型：`piano_recall_diagnostics`
-- 生成时间：`2026-12-22T01:11:40+08:00`
+- 生成时间：`2026-12-22T02:00:11+08:00`
 - 引擎版本：`2.0.0-alpha.1`
-- 诊断版本：`1`
+- 诊断版本：`2`
 - 数据：real_piano_recordings（真实钢琴数据，未与合成测试混算）
 - 许可/署名：CC BY-NC-SA 4.0 — Real piano audio and performance MIDI from MAESTRO v3.0.0 (Hawthorne et al., ICLR 2019), CC BY-NC-SA 4.0; beat annotations from ASAP (Foscarin et al., ISMIR 2020), CC BY-NC-SA 4.0.
 
@@ -41,7 +41,9 @@
 - 和弦内声部召回 26.2%，低于最高声部的 51.9%。
 - 同时起音簇 ≥6 音时召回降至 16.0%（单音层 44.9%）。
 - 局部音频能量最低的召回档是 **<= -10 dB**（20.6%，68 个参考）；但高能量档 **> 6 dB** 的召回也只有 46.4%，因此音频能量不是唯一解释维度。
-- Basic Pitch 音符激活峰值中位数：漏检 **0.3315**，正确识别 **0.6796**；无解码候选且音符窗口内无任何帧达到 frame 阈值的漏检有 **1467** 条，解码候选存在但未进入 raw 输出的有 **35** 条。
+- Basic Pitch 音符激活峰值中位数：漏检 **0.3332**，正确识别 **0.6796**；无解码候选且有效音符窗口内无任何帧达到 frame 阈值的漏检有 **1460** 条，解码重放中存在候选但最终未匹配 raw 输出的有 **35** 条。
+- 对全部 **1451** 个解码候选按候选索引做一对一阶段追踪：**1370** 个到达 `result.notes`，**81** 个在到达前消失（其中 cleanup 合并 79、泛音过滤 2）；无候选丢在声部未分配阶段，未知归因 **0** 条。
+- 上述 35 条“有解码候选但漏检”并非全部解码后丢失：**24** 条确实在 `result.notes` 前消失（同音高清理合并 23、泛音过滤 1），另有 **11** 条仍在 `result.notes` 中，只是最终起音偏差超出官方 50 ms 容差；这些不能记为融合/声部丢失。
 
 ## 2. 匹配与误差拆分
 
@@ -199,7 +201,8 @@
 
 - **局部音频能量**：预处理后的 22050 Hz 单声道波形，从参考音符起音到 `min(标注结束, 起音+0.15 s)` 的 RMS 与峰值；相对 dB 为相对整曲 RMS。
 - **CQT 基频**：已有的 `compute_cqt_pitch_energy` 基频能量网格，取该参考 MIDI 音高在音符窗口内的峰值/均值（原模型/后处理未改）。
-- **Basic Pitch 激活**：该参考音高的 `note_activations` 在音符窗口内（起音到 min(标注结束, 起音+0.15 s)）的峰值/均值/达到阈值帧数；`onset_activations` 在参考起音 ±0.05 s 的峰值。
+- **Basic Pitch 激活**：该参考音高的 `note_activations` 在音符窗口内（起音到 min(标注结束, 起音+0.15 s)）的峰值/均值/达到阈值帧数；`onset_activations` 在参考起音 ±0.05 s 的峰值。只有窗口内真实采样帧参与这些统计和阈值判断。
+- **Fallback 与 unavailable**：窗口内无采样帧时，保留最近帧的数值到 `*_window_fallback` 供人工查看，但不计入窗口峰值/均值、阈值帧数、分层或激活判断；该模态窗口标记为 `fallback_outside_window`，阈值状态标记为 `unavailable`。连时间轴采样帧也不存在时记为 `unavailable_no_pitch_frames`。
 - **解码重放证据**：用同一份内存激活与同一配置重跑 `decode_note_events`，其候选数必须与流水线 `pitch.decoded_notes` 一致；重放结果仅用于定位阶段。
 
 ### 正确识别 vs 漏检：证据分布（中位数 / 均值）
@@ -208,18 +211,29 @@
 | --- | --- | --- |
 | 局部 RMS (dBFS) | -21.889 / -21.997 | -20.514 / -20.912 |
 | 局部 RMS 相对整曲 (dB) | -0.343 / -0.252 | 0.220 / -0.171 |
-| CQT 基频峰值 | 1.32383 / 1.49144 | 0.68844 / 0.88703 |
-| CQT 基频均值 | 1.02332 / 1.17442 | 0.51300 / 0.69784 |
-| Basic Pitch 音符激活峰值 | 0.6796 / 0.6835 | 0.3315 / 0.3385 |
-| Basic Pitch 音符激活均值 | 0.6303 / 0.6345 | 0.3001 / 0.3099 |
+| CQT 基频峰值 | 1.32383 / 1.49144 | 0.69129 / 0.88916 |
+| CQT 基频均值 | 1.02332 / 1.17442 | 0.51425 / 0.69922 |
+| Basic Pitch 音符激活峰值 | 0.6796 / 0.6835 | 0.3332 / 0.3393 |
+| Basic Pitch 音符激活均值 | 0.6303 / 0.6345 | 0.3019 / 0.3106 |
 | Basic Pitch onset 激活峰值 | 0.8718 / 0.8556 | 0.6519 / 0.6199 |
 | 音符窗口内 ≥frame 阈值帧数 | 6.00 / 6.66 | 0.00 / 0.68 |
+
+### 窗口有效性（分别统计有效窗口、fallback 窗口与不可用窗口）
+
+下表为漏检音符；有效窗口才进入上述分布、阈值判断和分层。fallback 数值仅保留在逐音符 JSON 供人工诊断。
+
+| 模态 | 漏检参考 | 有效窗口 | fallback 窗口 | 不可用窗口 |
+| --- | --- | --- | --- | --- |
+| Basic Pitch 音符激活窗口 | 1782 | 1775 | 7 | 0 |
+| Basic Pitch onset 激活窗口 | 1782 | 1782 | 0 | 0 |
+| CQT 基频窗口 | 1782 | 1775 | 7 | 0 |
 
 ### 激活阈值观察
 
 - frame 阈值：0.500；onset 阈值：0.500。
-- 漏检中，音符窗口内没有任何达到 frame 阈值的帧：**1470** 条；峰值达到 frame 阈值：**312** 条。
+- 漏检中，音符窗口内没有任何达到 frame 阈值的帧：**1463** 条；峰值达到 frame 阈值：**312** 条。
 - 漏检中，onset 激活峰值低于 onset 阈值：**416** 条。
+- 因没有有效窗口帧而标记为阈值 `unavailable` 的漏检：frame **7** 条、onset **0** 条；其中音符窗口 fallback 被排除出阈值判断的分别为 **7** / **0** 条。这些不计入“有激活”或“无激活”，只记为不可用。
 
 ### 证据分层召回
 
@@ -239,8 +253,8 @@
 
 | 分层 | 参考 | 正确 | 漏检 | 召回率 |
 | --- | --- | --- | --- | --- |
-| <0.10 | 15 | 0 | 15 | 0.0% |
-| 0.10-0.30 | 782 | 0 | 782 | 0.0% |
+| <0.10 | 13 | 0 | 13 | 0.0% |
+| 0.10-0.30 | 777 | 0 | 777 | 0.0% |
 | 0.30-0.50 | 676 | 3 | 673 | 0.4% |
 | 0.50-0.70 | 1034 | 731 | 303 | 70.7% |
 | >=0.70 | 547 | 538 | 9 | 98.4% |
@@ -259,22 +273,44 @@
 
 | 分层 | 参考 | 正确 | 漏检 | 召回率 |
 | --- | --- | --- | --- | --- |
-| <0.10 | 45 | 0 | 45 | 0.0% |
-| 0.10-0.30 | 308 | 35 | 273 | 11.4% |
-| 0.30-0.60 | 621 | 169 | 452 | 27.2% |
+| <0.10 | 42 | 0 | 42 | 0.0% |
+| 0.10-0.30 | 307 | 35 | 272 | 11.4% |
+| 0.30-0.60 | 619 | 169 | 450 | 27.3% |
 | 0.60-1.00 | 669 | 244 | 425 | 36.5% |
-| 1.00-2.00 | 949 | 510 | 439 | 53.7% |
+| 1.00-2.00 | 948 | 510 | 438 | 53.8% |
 | >=2.00 | 462 | 314 | 148 | 68.0% |
 
 ### 证据组 × 互斥主分类（条数）
 
-证据组按“解码候选是否丢失 → 是否有达到 frame 阈值的激活”归类；各行总数合计为漏检总数。
+证据组按“是否有解码候选但最终未匹配 → 有效窗口是否达到 frame 阈值”归类；注意有解码候选但未匹配不等于候选已经丢失，精确阶段见下节追踪；各行总数合计为漏检总数。
 
 | 证据组 | 合计 | 弱音/低力度 | 短音/装饰音 | 内声部 | 密集复调 | 长音/重叠 | 其他 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 解码候选在 raw 中丢失 | 35 | 2 | 21 | 2 | 4 | 6 | 0 |
-| 无候选且无 ≥阈值帧 | 1467 | 193 | 883 | 98 | 74 | 161 | 58 |
+| 有解码候选但未匹配 raw 输出 | 35 | 2 | 21 | 2 | 4 | 6 | 0 |
+| 无候选且阈值窗口不可用 | 7 | 6 | 1 | 0 | 0 | 0 | 0 |
+| 无候选且无 ≥阈值帧 | 1460 | 187 | 882 | 98 | 74 | 161 | 58 |
 | 无候选但有 ≥阈值帧 | 280 | 34 | 143 | 30 | 14 | 35 | 24 |
+
+### 解码候选阶段追踪（终点：`result.notes`）
+
+仅对新解码候选、事件融合和声部分配做只读快照，并以解码候选索引逐一映射到最终 `result.notes`；不改变音符输出，也不改变任何阈值。终点就是官方评估使用的 raw/off 音符，cleanup 副本、量化和 MIDI 导出发生在其后，均不算作这些漏检候选的损失阶段。
+
+| 阶段 | 输入候选 | 输出候选 | 本阶段终止候选 |
+| --- | --- | --- | --- |
+| `decoded_candidates` | — | 1451 | 0 |
+| `validated` | 1451 | 1451 | 0 |
+| `onset_snapped` | 1451 | 1451 | 0 |
+| `very_short_filtered` | 1451 | 1451 | 0 |
+| `same_pitch_cleanup_1` | 1451 | 1401 | 50 |
+| `overtone_filtered` | 1401 | 1399 | 2 |
+| `same_pitch_cleanup_2` | 1399 | 1370 | 29 |
+| `monophonic_restricted` | 1370 | 1370 | 0 |
+| `fusion_output` | 1370 | 1370 | 0 |
+| `voice_assignment_output` | 1370 | 1370 | 0 |
+
+- **全部解码候选**：1451 个中，**1370** 个到达 `result.notes`，**81** 个在到达前消失。消失阶段：同音高清理合并/去重 79（第一次 50、第二次 29）、泛音过滤 2；声部未分配 0。仍未确定的候选数为 **0**。
+- **35 条有解码候选但漏检的核对**：这些 `decoded_candidate_outcome` 只表示 raw 输出没有官方匹配，35 条中有 **24** 条确实在到达 `result.notes` 前消失：同音高清理合并 23（第一次 14、第二次 9）、泛音过滤 1；全部是 `merged_same_pitch_continuation` 或 `filtered_overtone`，没有声部未分配，也**没有 `unknown`**。
+- **仍在 raw 输出但未匹配**：另有 **11** 条在 `result.notes` 中仍能找到对应的一对一候选，不是解码后丢失；其最终起音绝对偏差为 **54.369–79.369 ms**（中位数 59.816 ms），其中 11 条超出 50 ms 官方匹配容差。它们应归因于最终 raw 输出的起音偏差，而不是融合删除了候选；是否由起音对齐造成仍需单独核验。
 
 ## 5. 证据支持与待调查
 
@@ -282,11 +318,12 @@
 
 ### 有直接测量证据支持的定位
 
-- **解码后丢失**：35 条漏检在同一份 Basic Pitch 激活的解码重放中存在同音高、起音差 ≤50 ms 的候选，但最终 raw 输出未匹配。这说明损失发生在解码之后的融合/声部/导出相关阶段；具体是哪一条融合规则尚未逐条确认，不能直接断言为某规则的错。
-- **模型/解码输入未达到阈值**：1467 条漏检既无解码候选，其参考音高在音符窗口内也没有任何帧达到 frame 阈值；另有 416 条漏检的 onset 激活峰值低于 onset 阈值。这些是模型激活层面的直接测量事实。
+- **解码候选阶段追踪**：35 条有解码候选但漏检的参考音符中，**24** 条确实在 `result.notes` 前消失（同音高清理合并 23、泛音过滤 1）；其余 **11** 条仍在 `result.notes` 中，只是最终起音偏差超出 50 ms 官方匹配容差，并不是候选被融合或声部阶段删除。全量 1451 个解码候选中有 81 个在到达 `result.notes` 前消失，声部未分配 0，仍标为 `unknown` 的候选 **0** 条。追踪以 `result.notes` 为终点，不把其后的 cleanup 副本或 MIDI 导出列为损失阶段。
+- **模型/解码输入未达到阈值**：1460 条漏检既无解码候选，其参考音高在**有效音符窗口**内也没有任何帧达到 frame 阈值；另有 416 条漏检的 onset 激活峰值低于 onset 阈值。这些是模型激活层面的直接测量事实。
+- **窗口证据不可用**：7 条漏检没有有效音符窗口帧，阈值状态明确为 `unavailable`，不能判为有激活或无激活；其中 7 条保留了最近帧 fallback 数值，但已从阈值与分布中排除。这些 fallback 只供人工诊断，不进入激活结论。
 - **无解码候选但激活已达到 frame 阈值**：280 条。这说明不能简单归因为“整段激活都低于阈值”；可能还与 onset 峰值、最短时长、同音高去重或候选覆盖有关，列为待调查。
 - **音高错配候选**：15 条漏检有同起音窗口、不同音高的未使用检出作一对一候选；**起音偏差候选**：43 条漏检有同音高、起音在 50–250 ms 外的未使用检出。两项都是待核验的假设，不改变官方匹配。
-- 上述 `note_activation_peak`、`onset_activation_peak`、`cqt_fundamental_*` 与局部 RMS 都是同一时间窗内测得的数值；它们描述关联，不单独证明原因。
+- 上述 `note_activation_peak`、`onset_activation_peak`、`cqt_fundamental_*` 与局部 RMS 都是有效窗口内测得的数值（fallback 单列且不参与阈值）；它们描述关联，不单独证明原因。
 
 ### 只能归为待调查
 
@@ -298,6 +335,7 @@
 ## 6. 漏检明细与复现
 
 完整逐音符明细在机器可读 JSON 中：`reference_notes` 包含每个参考音符（`status` 为 `matched` 或 `missed`）。每个 `missed` 条目包含`start_s`、`end_s`、`duration_ms`、`pitch`、`pitch_name`、`velocity`、`pitch_region`、`miss_categories`、`miss_primary_category`、`detection_hypothesis`、`basic_pitch_decoded_candidate`、`decoded_candidate_outcome` 信息，以及 `evidence` 子对象中的局部 RMS、CQT 基频、Basic Pitch 音符/onset 激活值。`estimated_notes` 包含每个检出音符（`status` 为 `matched` 或 `extra`）及配对的参考索引。
+证据的窗口有效性和 fallback 数值在 `evidence` 的 `*_window_status`、`*_threshold_status`、`*_window_frames`、`*_window_fallback` 字段中；`decoded_candidate_trace` 给出该漏检对应解码候选的阶段/处置，完整逐候选一对一追踪位于 `recall_diagnostics.decoded_candidate_trace`。
 
 复现命令（在仓库根目录）：
 
@@ -318,5 +356,8 @@
 - MIDI velocity is annotation velocity, not measured audio loudness; local RMS/activation/CQT are observational evidence and do not prove causality.
 - MIDI note_off is key release; sustain-pedal ringing and duration differences are not separated by this diagnostic.
 - Pitch-mismatch and onset-deviation links are candidate hypotheses between unused notes; they are not verified by listening and never change official matches.
+- Nearest-frame fallback values are outside the requested evidence window and are retained only for manual diagnosis; they are not valid window-frame measurements and never determine activation-threshold state.
+- Candidate-stage tracking is a read-only replay snapshot of fusion/voice assignment and ends at result.notes. It identifies the stage recorded by this implementation, not a causal judgment about why a rule fired; unresolved branches remain unknown.
+- A candidate that reaches result.notes but is not officially matched reflects final onset/output matching (for example onset error above 50 ms), not deletion in fusion or voice assignment; the stage trace does not by itself prove what moved the onset.
 - The three MAESTRO fixtures include train (1) and validation (2): they are regression fixtures, not an independent held-out test set.
 - No per-note listening audit or manual score inspection was performed in this stage.

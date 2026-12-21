@@ -79,6 +79,7 @@ def _same_pitch_cleanup(
     fundamental_energy: np.ndarray | None = None,
     energy_times: np.ndarray | None = None,
     continuation_gap_s: float = 0.06,
+    trace_removed: list[dict[str, Any]] | None = None,
 ) -> tuple[list[NoteEvent], int]:
     """Resolve duplicate same-pitch events while retaining legitimate re-attacks."""
     ordered = sorted(notes, key=lambda item: (item.pitch, item.start, -item.end))
@@ -135,6 +136,14 @@ def _same_pitch_cleanup(
                         flags=flags,
                     )
                     removed += 1
+                    if trace_removed is not None:
+                        trace_removed.append(
+                            {
+                                "note": note,
+                                "disposition": "merged_same_pitch_continuation",
+                                "related_note": previous,
+                            }
+                        )
                     continue
             if gap >= -1e-4:
                 cleaned.append(note)
@@ -146,7 +155,22 @@ def _same_pitch_cleanup(
                 new_score = (note.confidence, note.duration)
                 if new_score > previous_score:
                     cleaned[-1] = note
+                    removed_note = previous
+                    removed_disposition = "replaced_by_stronger_same_pitch_duplicate"
+                    representative_note = note
+                else:
+                    removed_note = note
+                    removed_disposition = "same_pitch_duplicate_removed"
+                    representative_note = previous
                 removed += 1
+                if trace_removed is not None:
+                    trace_removed.append(
+                        {
+                            "note": removed_note,
+                            "disposition": removed_disposition,
+                            "related_note": representative_note,
+                        }
+                    )
                 continue
             # A distinct re-attack trims the previous note at the new attack.
             trimmed_end = note.start
@@ -158,13 +182,25 @@ def _same_pitch_cleanup(
                 # independently articulated note.
                 cleaned[-1] = note
                 removed += 1
+                if trace_removed is not None:
+                    trace_removed.append(
+                        {
+                            "note": previous,
+                            "disposition": "prior_note_too_short_after_same_pitch_trim",
+                            "related_note": note,
+                        }
+                    )
         result.extend(cleaned)
     result.sort(key=lambda item: (item.start, item.pitch, item.end))
     return result, removed
 
 
 def _remove_very_short(
-    notes: list[NoteEvent], min_duration_s: float, duration_s: float
+    notes: list[NoteEvent],
+    min_duration_s: float,
+    duration_s: float,
+    *,
+    trace_removed: list[dict[str, Any]] | None = None,
 ) -> tuple[list[NoteEvent], int]:
     kept: list[NoteEvent] = []
     removed = 0
@@ -173,6 +209,10 @@ def _remove_very_short(
         end = min(max(start, note.end), duration_s) if duration_s > 0 else note.end
         if end - start + 1e-9 < min_duration_s:
             removed += 1
+            if trace_removed is not None:
+                trace_removed.append(
+                    {"note": note, "disposition": "filtered_very_short"}
+                )
             continue
         if abs(start - note.start) > 1e-9 or abs(end - note.end) > 1e-9:
             note = note.copy_with(start=start, end=end)
@@ -250,9 +290,31 @@ def fuse_note_events(
     fundamental_energy: np.ndarray | None = None,
     energy_times: np.ndarray | None = None,
     source_merge_notes: dict[str, int] | None = None,
+    trace_stages: list[dict[str, Any]] | None = None,
 ) -> FusionResult:
     """Apply onset refinement, duplicate cleanup, overtone filtering and limits."""
     try:
+        def record_stage(
+            stage: str,
+            stage_notes: list[NoteEvent],
+            *,
+            dropped: list[dict[str, Any]] | None = None,
+            details: dict[str, Any] | None = None,
+        ) -> None:
+            """Retain read-only in-memory snapshots when a caller opts in."""
+
+            if trace_stages is None:
+                return
+            trace_stages.append(
+                {
+                    "stage": stage,
+                    "notes": list(stage_notes),
+                    "dropped": list(dropped or []),
+                    "details": dict(details or {}),
+                }
+            )
+
+        record_stage("decoded_candidates", list(candidates))
         raw_notes = [
             note
             for note in candidates
@@ -260,31 +322,108 @@ def fuse_note_events(
             and math.isfinite(note.end)
             and note.end > note.start
         ]
+        valid_ids = {id(note) for note in raw_notes}
+        record_stage(
+            "validated",
+            raw_notes,
+            dropped=[
+                {"note": note, "disposition": "invalid_note_bounds"}
+                for note in candidates
+                if id(note) not in valid_ids
+            ],
+            details={"removed_count": len(candidates) - len(raw_notes)},
+        )
         notes, snapped_count, shifts = snap_onsets(
             raw_notes,
             onset_analysis,
             tolerance_s=config.onset_snap_tolerance_s,
         )
+        record_stage(
+            "onset_snapped",
+            notes,
+            details={
+                "snapped_count": int(snapped_count),
+                "mean_abs_shift_ms": (
+                    round(1000.0 * float(np.mean(np.abs(shifts))), 4)
+                    if shifts
+                    else 0.0
+                ),
+            },
+        )
+        short_removed: list[dict[str, Any]] | None = (
+            [] if trace_stages is not None else None
+        )
         notes, removed_short = _remove_very_short(
-            notes, config.min_note_duration_s, audio_duration_s
+            notes,
+            config.min_note_duration_s,
+            audio_duration_s,
+            trace_removed=short_removed,
+        )
+        record_stage(
+            "very_short_filtered",
+            notes,
+            dropped=short_removed,
+            details={"removed_count": int(removed_short)},
+        )
+        cleanup_1_removed: list[dict[str, Any]] | None = (
+            [] if trace_stages is not None else None
         )
         notes, duplicate_removed = _same_pitch_cleanup(
             notes,
             config.min_note_duration_s,
             fundamental_energy=fundamental_energy,
             energy_times=energy_times,
+            trace_removed=cleanup_1_removed,
         )
-        notes, suspicions = filter_overtone_notes(
+        record_stage(
+            "same_pitch_cleanup_1",
             notes,
+            dropped=cleanup_1_removed,
+            details={"removed_count": int(duplicate_removed)},
+        )
+        notes_before_overtone = notes
+        notes, suspicions = filter_overtone_notes(
+            notes_before_overtone,
             fundamental_energy,
             energy_times,
             start_tolerance_s=max(0.04, config.onset_snap_tolerance_s),
+        )
+        overtone_dropped: list[dict[str, Any]] = []
+        for item in suspicions:
+            if not item.removed:
+                continue
+            overtone_dropped.append(
+                {
+                    "note": notes_before_overtone[item.candidate_index],
+                    "disposition": "filtered_overtone",
+                    "reason": item.reason,
+                    "related_note": notes_before_overtone[item.lower_index],
+                    "harmonic_ratio": int(item.harmonic_ratio),
+                    "energy_ratio": item.energy_ratio,
+                    "threshold": item.threshold,
+                }
+            )
+        record_stage(
+            "overtone_filtered",
+            notes,
+            dropped=overtone_dropped,
+            details={"removed_count": len(overtone_dropped)},
+        )
+        cleanup_2_removed: list[dict[str, Any]] | None = (
+            [] if trace_stages is not None else None
         )
         notes, duplicate_removed_2 = _same_pitch_cleanup(
             notes,
             config.min_note_duration_s,
             fundamental_energy=fundamental_energy,
             energy_times=energy_times,
+            trace_removed=cleanup_2_removed,
+        )
+        record_stage(
+            "same_pitch_cleanup_2",
+            notes,
+            dropped=cleanup_2_removed,
+            details={"removed_count": int(duplicate_removed_2)},
         )
         removal_details = [item.to_dict() for item in suspicions if item.removed]
         kept_possible = [item.to_dict() for item in suspicions if not item.removed]
@@ -295,7 +434,13 @@ def fuse_note_events(
             monophonic_removed = before - len(notes)
         else:
             monophonic_removed = 0
+        record_stage(
+            "monophonic_restricted",
+            notes,
+            details={"removed_count": int(monophonic_removed)},
+        )
         notes.sort(key=lambda item: (item.start, item.pitch, item.end))
+        record_stage("fusion_output", notes)
         diagnostics: dict[str, Any] = {
             "input_candidates": len(candidates),
             "valid_candidates": len(raw_notes),

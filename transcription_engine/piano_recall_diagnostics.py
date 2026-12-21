@@ -25,7 +25,7 @@ from .diagnostics import atomic_write_text, hardware_snapshot, utc_now_iso, writ
 from .evaluation import _matched_pairs, evaluate_transcription, round_metrics
 from .models import MIDI_HIGH, MIDI_LOW, MIDI_PITCH_COUNT, NoteEvent
 
-DIAGNOSTIC_VERSION = 1
+DIAGNOSTIC_VERSION = 2
 DEFAULT_THRESHOLDS = None  # populated below
 
 
@@ -512,6 +512,351 @@ def _decoded_evidence(
     return evidence
 
 
+_TRACE_MATCH_INVALID = 1.0e9
+
+
+def _trace_note_payload(note: NoteEvent) -> dict[str, Any]:
+    return {
+        "pitch": int(note.pitch),
+        "start_s": _round(note.start),
+        "end_s": _round(note.end),
+        "duration_ms": _round(note.duration * 1000.0, 3),
+        "confidence": _round(note.confidence),
+        "onset_strength": _round(note.onset_strength),
+        "flags": list(note.flags),
+    }
+
+
+def _trace_stage_match_cost(
+    previous: NoteEvent, current: NoteEvent, stage: str
+) -> float:
+    """Cost for a one-to-one identity transfer; pitch is never rematched."""
+
+    if previous.pitch != current.pitch:
+        return _TRACE_MATCH_INVALID
+    if previous is current:
+        return 0.0
+    start_delta = abs(float(previous.start) - float(current.start))
+    end_delta = abs(float(previous.end) - float(current.end))
+    duration_delta = abs(float(previous.duration) - float(current.duration))
+    if stage == "onset_snapped":
+        return 100.0 * duration_delta + 50.0 * start_delta
+    if stage.startswith("same_pitch_cleanup"):
+        return (
+            100.0 * start_delta
+            + 2.0 * end_delta
+            + 0.01 * abs(float(previous.confidence) - float(current.confidence))
+        )
+    if stage == "voice_assignment_output":
+        return (
+            1000.0 * start_delta
+            + 100.0 * end_delta
+            + 0.001
+            * abs(float(previous.voice_confidence) - float(current.voice_confidence))
+        )
+    return (
+        100.0 * start_delta
+        + 20.0 * end_delta
+        + 0.001 * len(set(previous.flags) ^ set(current.flags))
+    )
+
+
+def _trace_default_disposition(stage: str) -> str:
+    if stage == "validated":
+        return "invalid_note_bounds"
+    if stage == "very_short_filtered":
+        return "filtered_very_short"
+    if stage == "overtone_filtered":
+        return "filtered_overtone"
+    if stage == "monophonic_restricted":
+        return "filtered_monophonic_overlap"
+    if stage == "voice_assignment_output":
+        return "voice_assignment_unassigned"
+    # A same-pitch cleanup loss without its own trace event cannot distinguish
+    # a continuation merge from duplicate replacement, so keep it unknown.
+    return "unknown"
+
+
+def trace_decoded_candidate_stages(
+    decoded_notes: Sequence[NoteEvent | dict[str, Any]],
+    stage_snapshots: Sequence[dict[str, Any]],
+    result_notes: Sequence[NoteEvent | dict[str, Any]],
+) -> dict[str, Any]:
+    """Trace every decoded candidate one-to-one into the final raw result notes.
+
+    The trace ends at ``result.notes`` (fusion and voice assignment only).
+    Cleanup variants and MIDI export happen after that point and are therefore
+    never reported as loss stages.  Candidate snapshots contain in-memory
+    ``NoteEvent`` objects and are never serialised; the returned mapping is
+    JSON-compatible.
+    """
+
+    decoded = _as_notes(decoded_notes)
+    final_notes = _as_notes(result_notes)
+    stages: list[dict[str, Any]] = []
+    for raw_stage in stage_snapshots:
+        stages.append(
+            {
+                "stage": str(raw_stage["stage"]),
+                "notes": _as_notes(raw_stage.get("notes", [])),
+                "dropped": list(raw_stage.get("dropped", [])),
+                "details": dict(raw_stage.get("details", {})),
+            }
+        )
+    if not stages or stages[0]["stage"] != "decoded_candidates":
+        stages.insert(0, {"stage": "decoded_candidates", "notes": list(decoded)})
+    if len(stages[0]["notes"]) != len(decoded) or any(
+        left.to_dict() != right.to_dict()
+        for left, right in zip(stages[0]["notes"], decoded)
+    ):
+        raise ValueError("candidate trace snapshots do not start at decoded_notes")
+    # Keep the original objects so explicit dropped-note references resolve.
+    stages[0]["notes"] = list(decoded)
+
+    result_signature = [note.to_dict() for note in final_notes]
+    if not stages or [note.to_dict() for note in stages[-1]["notes"]] != result_signature:
+        stages.append(
+            {
+                "stage": "result_notes",
+                "notes": list(final_notes),
+                "dropped": [],
+                "details": {"appended_for_verification": True},
+            }
+        )
+
+    candidates: list[dict[str, Any]] = []
+    for index, note in enumerate(decoded):
+        candidates.append(
+            {
+                "candidate_index": int(index),
+                "decoded": _trace_note_payload(note),
+                "status": None,
+                "loss_stage": None,
+                "last_stage_present": "decoded_candidates",
+                "disposition": None,
+                "reason": None,
+                "related_candidate_index": None,
+                "loss_detail": {},
+                "result_notes_index": None,
+                "result_note": None,
+                "unknown": False,
+            }
+        )
+
+    previous_notes = stages[0]["notes"]
+    candidate_by_note_id = {
+        id(note): index for index, note in enumerate(previous_notes)
+    }
+    previous_candidate_ids: list[int | None] = list(range(len(previous_notes)))
+    stage_counts: list[dict[str, Any]] = [
+        {
+            "stage": "decoded_candidates",
+            "input_notes": None,
+            "output_notes": len(previous_notes),
+            "lost_candidate_indices": [],
+            "mapping_issues": [],
+        }
+    ]
+    mapping_issues: list[str] = []
+
+    def mark_lost(
+        candidate_index: int,
+        stage_name: str,
+        drop: dict[str, Any] | None,
+    ) -> None:
+        candidate = candidates[candidate_index]
+        disposition = (
+            str(drop.get("disposition"))
+            if drop is not None and drop.get("disposition")
+            else _trace_default_disposition(stage_name)
+        )
+        related_index = None
+        related_note = (drop or {}).get("related_note")
+        if related_note is not None:
+            for previous_index, previous_note in enumerate(previous_notes):
+                if previous_note is related_note:
+                    related_index = previous_candidate_ids[previous_index]
+                    break
+            if related_index is None:
+                # A continuation may merge into a copy created by an earlier
+                # merge in this same cleanup pass.  That copy is not in the
+                # stage-input snapshot, so resolve it through the unique
+                # same-pitch, same-start representative instead.
+                matching = [
+                    previous_index
+                    for previous_index, previous_note in enumerate(previous_notes)
+                    if previous_note.pitch == related_note.pitch
+                    and abs(float(previous_note.start) - float(related_note.start))
+                    <= 1e-6
+                ]
+                if len(matching) == 1:
+                    related_index = previous_candidate_ids[matching[0]]
+        detail = {
+            key: value
+            for key, value in (drop or {}).items()
+            if key
+            not in {"note", "related_note", "disposition", "reason"}
+        }
+        candidate.update(
+            {
+                "status": "lost_before_result_notes",
+                "loss_stage": stage_name,
+                "last_stage_present": previous_stage_name,
+                "disposition": disposition,
+                "reason": (drop or {}).get("reason"),
+                "related_candidate_index": related_index,
+                "loss_detail": detail,
+                "unknown": disposition == "unknown",
+            }
+        )
+
+    previous_stage_name = stages[0]["stage"]
+    for stage in stages[1:]:
+        stage_name = stage["stage"]
+        stage_notes = stage["notes"]
+        dropped_by_previous_index: dict[int, dict[str, Any]] = {}
+        for drop in stage["dropped"]:
+            dropped_note = drop.get("note")
+            previous_index = candidate_by_note_id.get(id(dropped_note))
+            if previous_index is None:
+                mapping_issues.append(
+                    f"{stage_name}: dropped note does not match the previous stage"
+                )
+                continue
+            dropped_by_previous_index[previous_index] = drop
+
+        alive_indices = [
+            index
+            for index in range(len(previous_notes))
+            if index not in dropped_by_previous_index
+            and previous_candidate_ids[index] is not None
+        ]
+        output_mapping: dict[int, int] = {}
+        if alive_indices and stage_notes:
+            costs = np.full(
+                (len(alive_indices), len(stage_notes)),
+                _TRACE_MATCH_INVALID,
+                dtype=np.float64,
+            )
+            for row, previous_index in enumerate(alive_indices):
+                for column, current_note in enumerate(stage_notes):
+                    costs[row, column] = _trace_stage_match_cost(
+                        previous_notes[previous_index], current_note, stage_name
+                    )
+            rows, columns = linear_sum_assignment(costs)
+            for row, column in zip(rows, columns):
+                if costs[row, column] < _TRACE_MATCH_INVALID:
+                    output_mapping[int(column)] = alive_indices[int(row)]
+
+        lost_here: list[int] = []
+        for previous_index, drop in dropped_by_previous_index.items():
+            candidate_index = previous_candidate_ids[previous_index]
+            if candidate_index is not None:
+                mark_lost(candidate_index, stage_name, drop)
+                lost_here.append(candidate_index)
+
+        mapped_previous = set(output_mapping.values())
+        for previous_index in alive_indices:
+            if previous_index in mapped_previous:
+                continue
+            candidate_index = previous_candidate_ids[previous_index]
+            if candidate_index is not None:
+                mark_lost(candidate_index, stage_name, None)
+                lost_here.append(candidate_index)
+
+        unmapped_outputs = [
+            index for index in range(len(stage_notes)) if index not in output_mapping
+        ]
+        if unmapped_outputs:
+            mapping_issues.append(
+                f"{stage_name}: {len(unmapped_outputs)} output note(s) have no candidate"
+            )
+        stage_counts.append(
+            {
+                "stage": stage_name,
+                "input_notes": len(previous_notes),
+                "output_notes": len(stage_notes),
+                "lost_candidate_indices": sorted(lost_here),
+                "mapping_issues": (
+                    [mapping_issues[-1]] if unmapped_outputs else []
+                ),
+            }
+        )
+
+        previous_notes = stage_notes
+        new_candidate_ids: list[int | None] = [None] * len(stage_notes)
+        for column, previous_index in output_mapping.items():
+            new_candidate_ids[column] = previous_candidate_ids[previous_index]
+        previous_candidate_ids = new_candidate_ids
+        candidate_by_note_id = {
+            id(note): index for index, note in enumerate(previous_notes)
+        }
+        previous_stage_name = stage_name
+
+    for result_index, candidate_index in enumerate(previous_candidate_ids):
+        if candidate_index is None:
+            continue
+        candidate = candidates[candidate_index]
+        if candidate["status"] is not None:
+            continue
+        candidate.update(
+            {
+                "status": "reached_result_notes",
+                "last_stage_present": previous_stage_name,
+                "disposition": "reached_result_notes",
+                "result_notes_index": int(result_index),
+                "result_note": _trace_note_payload(previous_notes[result_index]),
+            }
+        )
+
+    reached = sum(
+        1 for item in candidates if item["status"] == "reached_result_notes"
+    )
+    lost = sum(
+        1
+        for item in candidates
+        if item["status"] == "lost_before_result_notes"
+    )
+    if reached + lost != len(candidates) or any(
+        item["status"] is None for item in candidates
+    ):
+        mapping_issues.append("not every candidate received a final disposition")
+    unknown_count = sum(1 for item in candidates if item.get("unknown") is True)
+    by_loss_stage = Counter(
+        item["loss_stage"]
+        for item in candidates
+        if item["status"] == "lost_before_result_notes"
+    )
+    by_disposition = Counter(
+        item["disposition"]
+        for item in candidates
+        if item["disposition"] is not None
+    )
+    return {
+        "scope": (
+            "decoded_candidate_index -> fusion stages -> voice assignment -> "
+            "result.notes (raw/off); cleanup variants and MIDI export are not "
+            "loss stages"
+        ),
+        "stage_order": [stage["stage"] for stage in stages],
+        "stage_counts": stage_counts,
+        "summary": {
+            "total_candidates": len(candidates),
+            "reached_result_notes": reached,
+            "lost_before_result_notes": lost,
+            "unknown_candidates": unknown_count,
+            "by_loss_stage": dict(sorted(by_loss_stage.items())),
+            "by_disposition": dict(sorted(by_disposition.items())),
+            "mapping_complete": not mapping_issues and reached + lost == len(candidates),
+            "mapping_issues": mapping_issues,
+            "result_notes_match_trace_endpoint": (
+                [note.to_dict() for note in previous_notes] == result_signature
+            ),
+        },
+        "candidates": candidates,
+    }
+
+
 def diagnose_note_recall(
     reference_notes: Sequence[NoteEvent | dict[str, Any]],
     estimated_notes: Sequence[NoteEvent | dict[str, Any]],
@@ -800,6 +1145,28 @@ def _window_values(
     return values[nearest : nearest + 1], True
 
 
+def _window_fallback_diagnostic(
+    times: np.ndarray,
+    values: np.ndarray,
+    start: float,
+    end: float,
+) -> dict[str, Any] | None:
+    """Describe a nearest-frame fallback without treating it as window evidence."""
+
+    if not len(times):
+        return None
+    midpoint = 0.5 * (start + end)
+    nearest = int(np.argmin(np.abs(times - midpoint)))
+    return {
+        "nearest_frame_index": nearest,
+        "frame_time_s": _round(float(times[nearest])),
+        "offset_from_window_s": _round(float(times[nearest]) - float(start)),
+        "peak": _round(float(values[nearest])),
+        "mean": _round(float(values[nearest])),
+        "excluded_from_threshold": True,
+    }
+
+
 def _local_audio_energy(
     samples: np.ndarray,
     sample_rate: int,
@@ -901,45 +1268,124 @@ def compute_note_evidence(
             "pitch_frame_column": column if 0 <= column < MIDI_PITCH_COUNT else None,
             "note_window": [round(start, 6), round(note_end, 6)],
             "onset_window": [round(onset_start, 6), round(onset_end, 6)],
+            "note_activation_window_status": "unavailable_no_evidence",
+            "note_activation_window_frames": 0,
+            "note_activation_active_frames": None,
+            "note_activation_window_fallback_nearest": False,
+            "note_activation_window_fallback": None,
+            "note_activation_threshold_status": "unavailable",
+            "note_activation_reaches_frame_threshold": None,
+            "onset_activation_window_status": "unavailable_no_evidence",
+            "onset_activation_window_frames": 0,
+            "onset_activation_window_fallback_nearest": False,
+            "onset_activation_window_fallback": None,
+            "onset_activation_threshold_status": "unavailable",
+            "onset_activation_reaches_onset_threshold": None,
+            "cqt_fundamental_window_status": "unavailable_no_evidence",
+            "cqt_window_frames": 0,
+            "cqt_window_fallback_nearest": False,
+            "cqt_fundamental_window_fallback": None,
         }
+        if 0 <= column < MIDI_PITCH_COUNT and not len(times):
+            row["note_activation_window_status"] = "unavailable_no_pitch_frames"
+            row["onset_activation_window_status"] = "unavailable_no_pitch_frames"
+            row["cqt_fundamental_window_status"] = "unavailable_no_pitch_frames"
         if 0 <= column < MIDI_PITCH_COUNT and len(times):
             if note_array is not None:
                 selected, fallback = _window_values(
                     times, note_array[:, column], start, note_end
                 )
-                row["note_activation_peak"] = _round(float(np.max(selected)), 6)
-                row["note_activation_mean"] = _round(float(np.mean(selected)), 6)
-                row["note_activation_active_frames"] = int(
-                    np.count_nonzero(selected >= float(frame_threshold))
-                )
-                row["note_activation_window_frames"] = int(len(selected))
                 row["note_activation_window_fallback_nearest"] = bool(fallback)
+                if fallback:
+                    row["note_activation_window_status"] = (
+                        "fallback_outside_window"
+                        if len(selected)
+                        else "unavailable_no_pitch_frames"
+                    )
+                    row["note_activation_peak"] = None
+                    row["note_activation_mean"] = None
+                    if len(selected):
+                        row["note_activation_window_fallback"] = (
+                            _window_fallback_diagnostic(
+                                times, note_array[:, column], start, note_end
+                            )
+                        )
+                else:
+                    row["note_activation_window_status"] = "valid_window"
+                    row["note_activation_threshold_status"] = "available"
+                    row["note_activation_peak"] = _round(
+                        float(np.max(selected)), 6
+                    )
+                    row["note_activation_mean"] = _round(
+                        float(np.mean(selected)), 6
+                    )
+                    row["note_activation_active_frames"] = int(
+                        np.count_nonzero(selected >= float(frame_threshold))
+                    )
+                    row["note_activation_window_frames"] = int(len(selected))
             if onset_array is not None:
                 selected, fallback = _window_values(
                     times, onset_array[:, column], onset_start, onset_end
                 )
-                row["onset_activation_peak"] = _round(float(np.max(selected)), 6)
-                row["onset_activation_window_frames"] = int(len(selected))
                 row["onset_activation_window_fallback_nearest"] = bool(fallback)
+                if fallback:
+                    row["onset_activation_window_status"] = (
+                        "fallback_outside_window"
+                        if len(selected)
+                        else "unavailable_no_pitch_frames"
+                    )
+                    row["onset_activation_peak"] = None
+                    if len(selected):
+                        row["onset_activation_window_fallback"] = (
+                            _window_fallback_diagnostic(
+                                times,
+                                onset_array[:, column],
+                                onset_start,
+                                onset_end,
+                            )
+                        )
+                else:
+                    row["onset_activation_window_status"] = "valid_window"
+                    row["onset_activation_threshold_status"] = "available"
+                    row["onset_activation_peak"] = _round(
+                        float(np.max(selected)), 6
+                    )
+                    row["onset_activation_window_frames"] = int(len(selected))
             if cqt_array is not None:
                 selected, fallback = _window_values(
                     times, cqt_array[:, column], start, note_end
                 )
-                row["cqt_fundamental_peak"] = _round(
-                    float(np.max(selected)), 8
-                )
-                row["cqt_fundamental_mean"] = _round(
-                    float(np.mean(selected)), 8
-                )
-                row["cqt_window_frames"] = int(len(selected))
                 row["cqt_window_fallback_nearest"] = bool(fallback)
-        if "note_activation_peak" in row:
-            active = int(row.get("note_activation_active_frames", 0))
+                if fallback:
+                    row["cqt_fundamental_window_status"] = (
+                        "fallback_outside_window"
+                        if len(selected)
+                        else "unavailable_no_pitch_frames"
+                    )
+                    row["cqt_fundamental_peak"] = None
+                    row["cqt_fundamental_mean"] = None
+                    if len(selected):
+                        row["cqt_fundamental_window_fallback"] = (
+                            _window_fallback_diagnostic(
+                                times, cqt_array[:, column], start, note_end
+                            )
+                        )
+                else:
+                    row["cqt_fundamental_window_status"] = "valid_window"
+                    row["cqt_fundamental_peak"] = _round(
+                        float(np.max(selected)), 8
+                    )
+                    row["cqt_fundamental_mean"] = _round(
+                        float(np.mean(selected)), 8
+                    )
+                    row["cqt_window_frames"] = int(len(selected))
+        if row["note_activation_window_status"] == "valid_window":
+            active = int(row.get("note_activation_active_frames") or 0)
             row["note_activation_reaches_frame_threshold"] = active > 0
-            if "onset_activation_peak" in row:
-                row["onset_activation_reaches_onset_threshold"] = (
-                    float(row["onset_activation_peak"]) >= float(onset_threshold)
-                )
+        if row["onset_activation_window_status"] == "valid_window":
+            row["onset_activation_reaches_onset_threshold"] = (
+                float(row["onset_activation_peak"]) >= float(onset_threshold)
+            )
         rows.append(row)
     return rows
 
@@ -985,6 +1431,23 @@ def _evidence_group_summary(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
         "note_activation_frames_ge_frame_threshold": _summarize_values(
             _evidence_distribution(rows, ("note_activation_active_frames",))
         ),
+    }
+
+
+def _window_state_counts(rows: Sequence[dict[str, Any]], prefix: str) -> dict[str, int]:
+    valid = sum(
+        1 for row in rows if row.get(f"{prefix}_window_status") == "valid_window"
+    )
+    fallback = sum(
+        1
+        for row in rows
+        if row.get(f"{prefix}_window_status") == "fallback_outside_window"
+    )
+    return {
+        "reference_notes": len(rows),
+        "valid_window": valid,
+        "fallback_outside_window": fallback,
+        "unavailable": len(rows) - valid - fallback,
     }
 
 
@@ -1049,6 +1512,18 @@ def summarize_note_evidence(
         "onset_threshold": float(onset_threshold),
         "matched": _evidence_group_summary(matched_rows),
         "missed": _evidence_group_summary(missed_rows),
+        "evidence_window_counts": {
+            prefix: {
+                "all": _window_state_counts(evidence_rows, prefix),
+                "matched": _window_state_counts(matched_rows, prefix),
+                "missed": _window_state_counts(missed_rows, prefix),
+            }
+            for prefix in (
+                "note_activation",
+                "onset_activation",
+                "cqt_fundamental",
+            )
+        },
         "missed_activation_flags": {
             "no_note_frame_at_or_above_frame_threshold": sum(
                 1
@@ -1060,11 +1535,33 @@ def summarize_note_evidence(
                 for row in missed_rows
                 if row.get("note_activation_reaches_frame_threshold") is True
             ),
+            "note_activation_threshold_unavailable": sum(
+                1
+                for row in missed_rows
+                if row.get("note_activation_threshold_status") == "unavailable"
+            ),
+            "note_activation_window_fallback_excluded_from_threshold": sum(
+                1
+                for row in missed_rows
+                if row.get("note_activation_window_status")
+                == "fallback_outside_window"
+            ),
             "onset_activation_peak_below_onset_threshold": sum(
                 1
                 for row in missed_rows
                 if row.get("onset_activation_peak") is not None
                 and float(row["onset_activation_peak"]) < float(onset_threshold)
+            ),
+            "onset_activation_threshold_unavailable": sum(
+                1
+                for row in missed_rows
+                if row.get("onset_activation_threshold_status") == "unavailable"
+            ),
+            "onset_activation_window_fallback_excluded_from_threshold": sum(
+                1
+                for row in missed_rows
+                if row.get("onset_activation_window_status")
+                == "fallback_outside_window"
             ),
         },
         "strata": {
@@ -1142,10 +1639,14 @@ def _evidence_support_summary(
 ) -> dict[str, int]:
     missed = [item for item in all_outcomes if item["status"] == "missed"]
 
-    def flag(item: dict[str, Any], key: str) -> bool:
+    def flag(item: dict[str, Any], key: str) -> bool | None:
         evidence = item.get("evidence") or {}
         value = evidence.get(key)
-        return value is True
+        if value is True:
+            return True
+        if value is False:
+            return False
+        return None
 
     def field(item: dict[str, Any], key: str) -> Any:
         return (item.get("evidence") or {}).get(key)
@@ -1161,6 +1662,28 @@ def _evidence_support_summary(
             1
             for item in missed
             if item.get("decoded_candidate_outcome") == "no_decoded_candidate"
+        ),
+        "missed_with_note_activation_threshold_unavailable": sum(
+            1
+            for item in missed
+            if field(item, "note_activation_threshold_status") == "unavailable"
+        ),
+        "missed_with_note_activation_window_fallback_excluded_from_threshold": sum(
+            1
+            for item in missed
+            if field(item, "note_activation_window_status")
+            == "fallback_outside_window"
+        ),
+        "missed_with_onset_activation_threshold_unavailable": sum(
+            1
+            for item in missed
+            if field(item, "onset_activation_threshold_status") == "unavailable"
+        ),
+        "missed_with_onset_activation_window_fallback_excluded_from_threshold": sum(
+            1
+            for item in missed
+            if field(item, "onset_activation_window_status")
+            == "fallback_outside_window"
         ),
         "missed_without_decoded_candidate_and_no_frame_activation_ge_threshold": sum(
             1
@@ -1203,11 +1726,188 @@ def _evidence_support_summary(
     }
 
 
+def _attach_decoded_candidate_trace(
+    diagnosis: dict[str, Any],
+    trace: dict[str, Any],
+) -> None:
+    """Link missed reference outcomes to their one-to-one candidate trace."""
+
+    by_index = {
+        int(item["candidate_index"]): item for item in trace.get("candidates", [])
+    }
+    missed_trace: list[dict[str, Any]] = []
+    reached_onset_errors: list[float] = []
+    reached_onset_abs_errors: list[float] = []
+    reached_outside_tolerance = 0
+    linked = 0
+    for outcome in diagnosis.get("reference_notes", []):
+        if outcome.get("status") != "missed":
+            continue
+        decoded_item = outcome.get("basic_pitch_decoded_candidate")
+        if not isinstance(decoded_item, dict):
+            continue
+        candidate_index = decoded_item.get("decoded_candidate_index")
+        trace_item = by_index.get(int(candidate_index)) if candidate_index is not None else None
+        if trace_item is None:
+            continue
+        linked += 1
+        missed_trace.append(trace_item)
+        trace_summary = {
+            "candidate_index": int(trace_item["candidate_index"]),
+            "status": trace_item["status"],
+            "loss_stage": trace_item["loss_stage"],
+            "last_stage_present": trace_item["last_stage_present"],
+            "disposition": trace_item["disposition"],
+            "related_candidate_index": trace_item["related_candidate_index"],
+            "result_notes_index": trace_item["result_notes_index"],
+            "unknown": bool(trace_item["unknown"]),
+        }
+        if trace_item["status"] == "reached_result_notes":
+            result_note = trace_item["result_note"]
+            onset_error_ms = (
+                float(result_note["start_s"]) - float(outcome["start_s"])
+            ) * 1000.0
+            reached_onset_errors.append(onset_error_ms)
+            reached_onset_abs_errors.append(abs(onset_error_ms))
+            trace_summary["result_note"] = result_note
+            trace_summary["result_onset_error_ms"] = _round(onset_error_ms, 3)
+            trace_summary["result_onset_abs_error_ms"] = _round(
+                abs(onset_error_ms), 3
+            )
+            trace_summary["within_official_onset_tolerance"] = (
+                abs(onset_error_ms) <= DEFAULT_THRESHOLDS.onset_tolerance_s * 1000.0
+            )
+            if not trace_summary["within_official_onset_tolerance"]:
+                reached_outside_tolerance += 1
+        outcome["decoded_candidate_trace"] = trace_summary
+    trace["missed_reference_candidate_summary"] = {
+        "count": linked,
+        "reached_result_notes_but_unmatched": sum(
+            1
+            for item in missed_trace
+            if item["status"] == "reached_result_notes"
+        ),
+        "reached_result_notes_onset_outside_official_tolerance": reached_outside_tolerance,
+        "reached_result_notes_onset_signed_error_ms": _summarize_values(
+            reached_onset_errors
+        ),
+        "reached_result_notes_onset_abs_error_ms": _summarize_values(
+            reached_onset_abs_errors
+        ),
+        "lost_before_result_notes": sum(
+            1
+            for item in missed_trace
+            if item["status"] == "lost_before_result_notes"
+        ),
+        "unknown_candidates": sum(
+            1 for item in missed_trace if item.get("unknown") is True
+        ),
+        "by_loss_stage": dict(
+            sorted(
+                Counter(
+                    item["loss_stage"]
+                    for item in missed_trace
+                    if item["status"] == "lost_before_result_notes"
+                ).items()
+            )
+        ),
+        "by_disposition": dict(
+            sorted(Counter(item["disposition"] for item in missed_trace).items())
+        ),
+    }
+    diagnosis["decoded_candidate_trace"] = trace
+
+
+def _aggregate_candidate_trace_summary(
+    fixtures: Sequence[dict[str, Any]],
+) -> dict[str, Any]:
+    totals: Counter[str] = Counter()
+    loss_stages: Counter[str] = Counter()
+    dispositions: Counter[str] = Counter()
+    missed_loss_stages: Counter[str] = Counter()
+    missed_dispositions: Counter[str] = Counter()
+    missed_totals: Counter[str] = Counter()
+    reached_onset_errors: list[float] = []
+    reached_onset_abs_errors: list[float] = []
+    stage_totals: dict[str, dict[str, int]] = {}
+    for fixture in fixtures:
+        trace = fixture["recall_diagnostics"].get("decoded_candidate_trace")
+        if not trace:
+            continue
+        summary = trace["summary"]
+        for key in (
+            "total_candidates",
+            "reached_result_notes",
+            "lost_before_result_notes",
+            "unknown_candidates",
+        ):
+            totals[key] += int(summary.get(key, 0))
+        loss_stages.update(summary.get("by_loss_stage", {}))
+        dispositions.update(summary.get("by_disposition", {}))
+        missed = trace.get("missed_reference_candidate_summary", {})
+        for key in (
+            "count",
+            "reached_result_notes_but_unmatched",
+            "reached_result_notes_onset_outside_official_tolerance",
+            "lost_before_result_notes",
+            "unknown_candidates",
+        ):
+            missed_totals[key] += int(missed.get(key, 0))
+        missed_loss_stages.update(missed.get("by_loss_stage", {}))
+        missed_dispositions.update(missed.get("by_disposition", {}))
+        for outcome in fixture["recall_diagnostics"].get("reference_notes", []):
+            linked_trace = outcome.get("decoded_candidate_trace") or {}
+            if linked_trace.get("status") == "reached_result_notes":
+                signed = float(linked_trace["result_onset_error_ms"])
+                reached_onset_errors.append(signed)
+                reached_onset_abs_errors.append(abs(signed))
+        for stage_row in trace.get("stage_counts", []):
+            bucket = stage_totals.setdefault(
+                str(stage_row["stage"]),
+                {"input_notes": 0, "output_notes": 0, "lost_candidates": 0},
+            )
+            if stage_row.get("input_notes") is not None:
+                bucket["input_notes"] += int(stage_row["input_notes"])
+            bucket["output_notes"] += int(stage_row["output_notes"])
+            bucket["lost_candidates"] += len(
+                stage_row.get("lost_candidate_indices", [])
+            )
+    stage_order = (
+        fixtures[0]["recall_diagnostics"]["decoded_candidate_trace"]["stage_order"]
+        if fixtures
+        and fixtures[0]["recall_diagnostics"].get("decoded_candidate_trace")
+        else []
+    )
+    return {
+        "all_decoded_candidates": {
+            **dict(totals),
+            "by_loss_stage": dict(sorted(loss_stages.items())),
+            "by_disposition": dict(sorted(dispositions.items())),
+        },
+        "missed_reference_decoded_candidates": {
+            **dict(missed_totals),
+            "by_loss_stage": dict(sorted(missed_loss_stages.items())),
+            "by_disposition": dict(sorted(missed_dispositions.items())),
+            "reached_result_notes_onset_signed_error_ms": _summarize_values(
+                reached_onset_errors
+            ),
+            "reached_result_notes_onset_abs_error_ms": _summarize_values(
+                reached_onset_abs_errors
+            ),
+        },
+        "stage_flow": [
+            {"stage": stage, **stage_totals.get(stage, {})}
+            for stage in stage_order
+        ],
+    }
+
+
 def _evidence_group_breakdown(
     all_outcomes: Sequence[dict[str, Any]],
 ) -> dict[str, Any]:
     groups: dict[str, dict[str, Any]] = {
-        "decoded_candidate_lost_before_raw": {},
+        "decoded_candidate_unmatched_in_raw_output": {},
+        "no_decoded_candidate_window_unavailable": {},
         "no_decoded_candidate_no_frame_activation": {},
         "no_decoded_candidate_but_frame_activation": {},
     }
@@ -1218,7 +1918,15 @@ def _evidence_group_breakdown(
             item.get("decoded_candidate_outcome")
             == "decoded_candidate_not_matched_in_raw_output"
         ):
-            group = "decoded_candidate_lost_before_raw"
+            group = "decoded_candidate_unmatched_in_raw_output"
+        elif (
+            item.get("decoded_candidate_outcome") == "no_decoded_candidate"
+            and (item.get("evidence") or {}).get(
+                "note_activation_threshold_status"
+            )
+            == "unavailable"
+        ):
+            group = "no_decoded_candidate_window_unavailable"
         elif (
             item.get("decoded_candidate_outcome") == "no_decoded_candidate"
             and (item.get("evidence") or {}).get(
@@ -1399,11 +2107,13 @@ def run_piano_recall_diagnostics(
             evidence.get("pitch_note_activations") is None
             or evidence.get("pitch_onset_activations") is None
             or evidence.get("energy_times") is None
+            or evidence.get("decoded_notes") is None
+            or evidence.get("candidate_trace_stages") is None
         ):
             raise RuntimeError(
-                "pipeline did not retain Basic Pitch activation evidence"
+                "pipeline did not retain activation or candidate-trace evidence"
             )
-        decoded = decode_note_events(
+        replayed_decoded = decode_note_events(
             evidence["pitch_note_activations"],
             evidence["pitch_onset_activations"],
             evidence["energy_times"],
@@ -1413,19 +2123,37 @@ def run_piano_recall_diagnostics(
             source=result.pitch_backend,
             allow_frame_only_notes=cfg.allow_frame_only_notes,
         )
+        decoded = list(evidence["decoded_notes"])
+        if len(replayed_decoded) != len(decoded) or any(
+            replayed.to_dict() != actual.to_dict()
+            for replayed, actual in zip(replayed_decoded, decoded)
+        ):
+            raise RuntimeError(
+                "decode_note_events replay did not reproduce the pipeline candidates"
+            )
         diagnosis = diagnose_note_recall(
             fixture.notes,
             result.notes,
             decoded_notes=decoded,
         )
         diagnosis["decoded_candidate_replay"] = {
-            "replayed_decoded_candidates": len(decoded),
+            "replayed_decoded_candidates": len(replayed_decoded),
             "pipeline_diagnostics_decoded_notes": int(
                 result.diagnostics.get("pitch", {}).get("decoded_notes", -1)
             ),
-            "count_matches_pipeline_diagnostics": len(decoded)
+            "pipeline_retained_decoded_candidates": len(decoded),
+            "count_matches_pipeline_diagnostics": len(replayed_decoded)
             == int(result.diagnostics.get("pitch", {}).get("decoded_notes", -1)),
+            "replay_matches_pipeline_candidates_one_to_one": True,
         }
+        _attach_decoded_candidate_trace(
+            diagnosis,
+            trace_decoded_candidate_stages(
+                decoded,
+                evidence["candidate_trace_stages"],
+                result.notes,
+            ),
+        )
 
         audio = load_audio(
             fixture.audio_path,
@@ -1574,6 +2302,9 @@ def run_piano_recall_diagnostics(
                 if item.get("decoded_candidate_outcome") == "no_decoded_candidate"
             ),
         },
+        "decoded_candidate_trace_summary": _aggregate_candidate_trace_summary(
+            fixtures
+        ),
         "evidence_support_counts": _evidence_support_summary(
             all_outcomes, cfg.onset_threshold
         ),
@@ -1672,13 +2403,35 @@ def run_piano_recall_diagnostics(
                 ),
                 "basic_pitch_activation": (
                     "note activation peak/mean/count-frames >= frame threshold "
-                    "in the note window; onset activation peak in "
-                    "reference_onset +/- 0.05 s"
+                    "only for frames sampled inside the note window; onset "
+                    "activation peak in reference_onset +/- 0.05 s only for "
+                    "sampled frames inside that window"
+                ),
+                "window_validity": (
+                    "window boundaries are inclusive. With no sampled frame in "
+                    "a window, the nearest frame is retained under "
+                    "*_window_fallback for manual inspection only. It does not "
+                    "enter peaks/means, threshold flags, strata or activation "
+                    "conclusions; threshold_status is unavailable. Window status "
+                    "is valid_window, fallback_outside_window or "
+                    "unavailable_no_pitch_frames"
                 ),
                 "decoded_replay": (
                     "decode_note_events on the exact in-memory Basic Pitch "
                     "arrays with the run's unchanged config; replay count "
                     "must equal the pipeline's decoded_notes diagnostic"
+                ),
+                "candidate_stage_tracking": (
+                    "one-to-one candidate-index trace through decode_note_events, "
+                    "validation, onset snap, very-short filter, both same-pitch "
+                    "cleanups, overtone filter, monophonic option and voice "
+                    "assignment, ending at result.notes (raw/off). Cleanup "
+                    "variants, quantization and MIDI export happen after that "
+                    "endpoint and are never loss stages. A candidate that still "
+                    "exists in result.notes but is not officially matched is "
+                    "reported separately as reached_result_notes_but_unmatched. "
+                    "If a loss branch cannot be resolved from the read-only "
+                    "snapshot, its disposition stays unknown."
                 ),
             },
         },
@@ -1697,6 +2450,9 @@ def run_piano_recall_diagnostics(
             "MIDI velocity is annotation velocity, not measured audio loudness; local RMS/activation/CQT are observational evidence and do not prove causality.",
             "MIDI note_off is key release; sustain-pedal ringing and duration differences are not separated by this diagnostic.",
             "Pitch-mismatch and onset-deviation links are candidate hypotheses between unused notes; they are not verified by listening and never change official matches.",
+            "Nearest-frame fallback values are outside the requested evidence window and are retained only for manual diagnosis; they are not valid window-frame measurements and never determine activation-threshold state.",
+            "Candidate-stage tracking is a read-only replay snapshot of fusion/voice assignment and ends at result.notes. It identifies the stage recorded by this implementation, not a causal judgment about why a rule fired; unresolved branches remain unknown.",
+            "A candidate that reaches result.notes but is not officially matched reflects final onset/output matching (for example onset error above 50 ms), not deletion in fusion or voice assignment; the stage trace does not by itself prove what moved the onset.",
             "The three MAESTRO fixtures include train (1) and validation (2): they are regression fixtures, not an independent held-out test set.",
             "No per-note listening audit or manual score inspection was performed in this stage.",
         ],
@@ -1989,10 +2745,31 @@ def render_piano_recall_diagnostics(report: dict[str, Any]) -> str:
             "Basic Pitch 音符激活峰值中位数：漏检 "
             f"**{_format_number(note_peak_missed, 4)}**，正确识别 "
             f"**{_format_number(note_peak_matched, 4)}**；"
-            "无解码候选且音符窗口内无任何帧达到 frame 阈值的漏检有 "
+            "无解码候选且有效音符窗口内无任何帧达到 frame 阈值的漏检有 "
             f"**{evidence_support.get('missed_without_decoded_candidate_and_no_frame_activation_ge_threshold', 0)}** 条，"
-            "解码候选存在但未进入 raw 输出的有 "
+            "解码重放中存在候选但最终未匹配 raw 输出的有 "
             f"**{evidence_support.get('missed_with_decoded_candidate', 0)}** 条"
+        )
+    trace_summary = aggregate.get("decoded_candidate_trace_summary", {})
+    if trace_summary:
+        all_trace = trace_summary["all_decoded_candidates"]
+        missed_trace = trace_summary["missed_reference_decoded_candidates"]
+        findings.append(
+            f"对全部 **{all_trace['total_candidates']}** 个解码候选按候选索引做一对一阶段追踪："
+            f"**{all_trace['reached_result_notes']}** 个到达 `result.notes`，"
+            f"**{all_trace['lost_before_result_notes']}** 个在到达前消失"
+            f"（其中 cleanup 合并 {all_trace['by_loss_stage'].get('same_pitch_cleanup_1', 0) + all_trace['by_loss_stage'].get('same_pitch_cleanup_2', 0)}、"
+            f"泛音过滤 {all_trace['by_loss_stage'].get('overtone_filtered', 0)}）；"
+            "无候选丢在声部未分配阶段，未知归因 **"
+            f"{all_trace['unknown_candidates']}** 条"
+        )
+        findings.append(
+            f"上述 {missed_trace['count']} 条“有解码候选但漏检”并非全部解码后丢失："
+            f"**{missed_trace['lost_before_result_notes']}** 条确实在 `result.notes` 前消失"
+            f"（同音高清理合并 {missed_trace['by_loss_stage'].get('same_pitch_cleanup_1', 0) + missed_trace['by_loss_stage'].get('same_pitch_cleanup_2', 0)}、"
+            f"泛音过滤 {missed_trace['by_loss_stage'].get('overtone_filtered', 0)}），"
+            f"另有 **{missed_trace['reached_result_notes_but_unmatched']}** 条仍在 `result.notes` 中，"
+            "只是最终起音偏差超出官方 50 ms 容差；这些不能记为融合/声部丢失"
         )
     if findings:
         lines.extend([f"- {item}。" for item in findings])
@@ -2207,7 +2984,12 @@ def render_piano_recall_diagnostics(report: dict[str, Any]) -> str:
             "取该参考 MIDI 音高在音符窗口内的峰值/均值（原模型/后处理未改）。",
             "- **Basic Pitch 激活**：该参考音高的 `note_activations` 在音符窗口内"
             "（起音到 min(标注结束, 起音+0.15 s)）的峰值/均值/达到阈值帧数；"
-            "`onset_activations` 在参考起音 ±0.05 s 的峰值。",
+            "`onset_activations` 在参考起音 ±0.05 s 的峰值。只有窗口内真实采样帧"
+            "参与这些统计和阈值判断。",
+            "- **Fallback 与 unavailable**：窗口内无采样帧时，保留最近帧的数值到"
+            " `*_window_fallback` 供人工查看，但不计入窗口峰值/均值、阈值帧数、"
+            "分层或激活判断；该模态窗口标记为 `fallback_outside_window`，阈值状态"
+            "标记为 `unavailable`。连时间轴采样帧也不存在时记为 `unavailable_no_pitch_frames`。",
             "- **解码重放证据**：用同一份内存激活与同一配置重跑 `decode_note_events`，"
             "其候选数必须与流水线 `pitch.decoded_notes` 一致；重放结果仅用于定位阶段。",
             "",
@@ -2242,6 +3024,40 @@ def render_piano_recall_diagnostics(report: dict[str, Any]) -> str:
             evidence_rows,
         )
     )
+    window_counts = evidence_analysis.get("evidence_window_counts", {})
+    if window_counts:
+        lines.extend(
+            [
+                "",
+                "### 窗口有效性（分别统计有效窗口、fallback 窗口与不可用窗口）",
+                "",
+                "下表为漏检音符；有效窗口才进入上述分布、阈值判断和分层。"
+                "fallback 数值仅保留在逐音符 JSON 供人工诊断。",
+                "",
+            ]
+        )
+        window_rows = []
+        for prefix, label in (
+            ("note_activation", "Basic Pitch 音符激活窗口"),
+            ("onset_activation", "Basic Pitch onset 激活窗口"),
+            ("cqt_fundamental", "CQT 基频窗口"),
+        ):
+            counts = window_counts.get(prefix, {}).get("missed", {})
+            window_rows.append(
+                [
+                    label,
+                    str(counts.get("reference_notes", 0)),
+                    str(counts.get("valid_window", 0)),
+                    str(counts.get("fallback_outside_window", 0)),
+                    str(counts.get("unavailable", 0)),
+                ]
+            )
+        lines.extend(
+            _markdown_table(
+                ["模态", "漏检参考", "有效窗口", "fallback 窗口", "不可用窗口"],
+                window_rows,
+            )
+        )
     lines.extend(
         [
             "",
@@ -2255,6 +3071,13 @@ def render_piano_recall_diagnostics(report: dict[str, Any]) -> str:
             f"**{evidence_analysis['missed_activation_flags']['note_activation_peak_at_or_above_frame_threshold']}** 条。",
             f"- 漏检中，onset 激活峰值低于 onset 阈值："
             f"**{evidence_analysis['missed_activation_flags']['onset_activation_peak_below_onset_threshold']}** 条。",
+            f"- 因没有有效窗口帧而标记为阈值 `unavailable` 的漏检："
+            f"frame **{evidence_analysis['missed_activation_flags']['note_activation_threshold_unavailable']}** 条、"
+            f"onset **{evidence_analysis['missed_activation_flags']['onset_activation_threshold_unavailable']}** 条；"
+            "其中音符窗口 fallback 被排除出阈值判断的分别为 "
+            f"**{evidence_analysis['missed_activation_flags']['note_activation_window_fallback_excluded_from_threshold']}** / "
+            f"**{evidence_analysis['missed_activation_flags']['onset_activation_window_fallback_excluded_from_threshold']}** 条。"
+            "这些不计入“有激活”或“无激活”，只记为不可用。",
             "",
             "### 证据分层召回",
             "",
@@ -2281,13 +3104,15 @@ def render_piano_recall_diagnostics(report: dict[str, Any]) -> str:
             [
                 "### 证据组 × 互斥主分类（条数）",
                 "",
-                "证据组按“解码候选是否丢失 → 是否有达到 frame 阈值的激活”归类；"
+                "证据组按“是否有解码候选但最终未匹配 → 有效窗口是否达到 frame 阈值”归类；"
+                "注意有解码候选但未匹配不等于候选已经丢失，精确阶段见下节追踪；"
                 "各行总数合计为漏检总数。",
                 "",
             ]
         )
         glyph = {
-            "decoded_candidate_lost_before_raw": "解码候选在 raw 中丢失",
+            "decoded_candidate_unmatched_in_raw_output": "有解码候选但未匹配 raw 输出",
+            "no_decoded_candidate_window_unavailable": "无候选且阈值窗口不可用",
             "no_decoded_candidate_no_frame_activation": "无候选且无 ≥阈值帧",
             "no_decoded_candidate_but_frame_activation": "无候选但有 ≥阈值帧",
         }
@@ -2323,7 +3148,111 @@ def render_piano_recall_diagnostics(report: dict[str, Any]) -> str:
         )
         lines.append("")
 
+    trace_summary = aggregate.get("decoded_candidate_trace_summary")
+    if trace_summary:
+        lines.extend(
+            [
+                "### 解码候选阶段追踪（终点：`result.notes`）",
+                "",
+                "仅对新解码候选、事件融合和声部分配做只读快照，并以解码候选索引"
+                "逐一映射到最终 `result.notes`；不改变音符输出，也不改变任何阈值。"
+                "终点就是官方评估使用的 raw/off 音符，cleanup 副本、量化和 MIDI 导出"
+                "发生在其后，均不算作这些漏检候选的损失阶段。",
+                "",
+            ]
+        )
+        stage_rows = []
+        for item in trace_summary.get("stage_flow", []):
+            stage_rows.append(
+                [
+                    f"`{item['stage']}`",
+                    "—" if item["stage"] == "decoded_candidates" else str(item.get("input_notes", 0)),
+                    str(item.get("output_notes", 0)),
+                    str(item.get("lost_candidates", 0)),
+                ]
+            )
+        if stage_rows:
+            lines.extend(
+                _markdown_table(
+                    ["阶段", "输入候选", "输出候选", "本阶段终止候选"],
+                    stage_rows,
+                )
+            )
+            lines.append("")
+        all_trace = trace_summary["all_decoded_candidates"]
+        missed_trace = trace_summary["missed_reference_decoded_candidates"]
+        all_stages = all_trace.get("by_loss_stage", {})
+        missed_stages = missed_trace.get("by_loss_stage", {})
+        missed_onset = missed_trace.get(
+            "reached_result_notes_onset_abs_error_ms", {}
+        )
+        cleanup_all = (
+            all_stages.get("same_pitch_cleanup_1", 0)
+            + all_stages.get("same_pitch_cleanup_2", 0)
+        )
+        cleanup_missed = (
+            missed_stages.get("same_pitch_cleanup_1", 0)
+            + missed_stages.get("same_pitch_cleanup_2", 0)
+        )
+        lines.extend(
+            [
+                f"- **全部解码候选**：{all_trace.get('total_candidates', 0)} 个中，"
+                f"**{all_trace.get('reached_result_notes', 0)}** 个到达 `result.notes`，"
+                f"**{all_trace.get('lost_before_result_notes', 0)}** 个在到达前消失。"
+                f"消失阶段：同音高清理合并/去重 {cleanup_all}（第一次 "
+                f"{all_stages.get('same_pitch_cleanup_1', 0)}、第二次 "
+                f"{all_stages.get('same_pitch_cleanup_2', 0)}）、泛音过滤 "
+                f"{all_stages.get('overtone_filtered', 0)}；声部未分配 0。"
+                f"仍未确定的候选数为 **{all_trace.get('unknown_candidates', 0)}**。",
+                f"- **{missed_trace.get('count', 0)} 条有解码候选但漏检的核对**："
+                "这些 `decoded_candidate_outcome` "
+                f"只表示 raw 输出没有官方匹配，{missed_trace.get('count', 0)} 条中有 "
+                f"**{missed_trace.get('lost_before_result_notes', 0)}** 条确实在到达 "
+                f"`result.notes` 前消失：同音高清理合并 {cleanup_missed}"
+                f"（第一次 {missed_stages.get('same_pitch_cleanup_1', 0)}、第二次 "
+                f"{missed_stages.get('same_pitch_cleanup_2', 0)}）、泛音过滤 "
+                f"{missed_stages.get('overtone_filtered', 0)}；全部是 "
+                "`merged_same_pitch_continuation` 或 `filtered_overtone`，没有"
+                "声部未分配，也**没有 `unknown`**。",
+                f"- **仍在 raw 输出但未匹配**：另有 "
+                f"**{missed_trace.get('reached_result_notes_but_unmatched', 0)}** 条"
+                "在 `result.notes` 中仍能找到对应的一对一候选，不是解码后丢失；"
+                "其最终起音绝对偏差为 "
+                f"**{_format_number(missed_onset.get('min'), 3)}–"
+                f"{_format_number(missed_onset.get('max'), 3)} ms**"
+                f"（中位数 {_format_number(missed_onset.get('median'), 3)} ms），"
+                f"其中 {missed_trace.get('reached_result_notes_onset_outside_official_tolerance', 0)} 条"
+                "超出 50 ms 官方匹配容差。它们应归因于最终 raw 输出的起音偏差，"
+                "而不是融合删除了候选；是否由起音对齐造成仍需单独核验。",
+            ]
+        )
+        if all_trace.get("unknown_candidates", 0):
+            lines.append(
+                "- 无法从快照确定第二阶段分支的候选继续标记为 `disposition: unknown`，"
+                "不会强行归到某个清理规则。"
+            )
+        lines.append("")
+
     support = aggregate.get("evidence_support_counts", {})
+    trace_support = "- **解码候选阶段追踪**：本次报告未包含候选阶段追踪结果。"
+    if trace_summary:
+        missed_trace = trace_summary["missed_reference_decoded_candidates"]
+        all_trace = trace_summary["all_decoded_candidates"]
+        trace_support = (
+            f"- **解码候选阶段追踪**：{missed_trace.get('count', 0)} 条有解码候选但"
+            f"漏检的参考音符中，**{missed_trace.get('lost_before_result_notes', 0)}** 条"
+            f"确实在 `result.notes` 前消失（同音高清理合并 "
+            f"{missed_trace.get('by_loss_stage', {}).get('same_pitch_cleanup_1', 0) + missed_trace.get('by_loss_stage', {}).get('same_pitch_cleanup_2', 0)}、"
+            f"泛音过滤 {missed_trace.get('by_loss_stage', {}).get('overtone_filtered', 0)}）；"
+            f"其余 **{missed_trace.get('reached_result_notes_but_unmatched', 0)}** 条"
+            "仍在 `result.notes` 中，只是最终起音偏差超出 50 ms 官方匹配容差，"
+            "并不是候选被融合或声部阶段删除。全量 "
+            f"{all_trace.get('total_candidates', 0)} 个解码候选中有 "
+            f"{all_trace.get('lost_before_result_notes', 0)} 个在到达 `result.notes` 前"
+            f"消失，声部未分配 0，仍标为 `unknown` 的候选 "
+            f"**{all_trace.get('unknown_candidates', 0)}** 条。追踪以 `result.notes` "
+            "为终点，不把其后的 cleanup 副本或 MIDI 导出列为损失阶段。"
+        )
     lines.extend(
         [
             "## 5. 证据支持与待调查",
@@ -2333,14 +3262,16 @@ def render_piano_recall_diagnostics(report: dict[str, Any]) -> str:
             "",
             "### 有直接测量证据支持的定位",
             "",
-            f"- **解码后丢失**：{support.get('missed_with_decoded_candidate', 0)} 条漏检在"
-            "同一份 Basic Pitch 激活的解码重放中存在同音高、起音差 ≤50 ms 的候选，"
-            "但最终 raw 输出未匹配。这说明损失发生在解码之后的融合/声部/导出相关阶段；"
-            "具体是哪一条融合规则尚未逐条确认，不能直接断言为某规则的错。",
+            trace_support,
             f"- **模型/解码输入未达到阈值**：{support.get('missed_without_decoded_candidate_and_no_frame_activation_ge_threshold', 0)} 条"
-            "漏检既无解码候选，其参考音高在音符窗口内也没有任何帧达到 frame 阈值；"
+            "漏检既无解码候选，其参考音高在**有效音符窗口**内也没有任何帧达到 frame 阈值；"
             f"另有 {support.get('missed_with_onset_activation_peak_below_onset_threshold', 0)} 条"
             "漏检的 onset 激活峰值低于 onset 阈值。这些是模型激活层面的直接测量事实。",
+            f"- **窗口证据不可用**：{support.get('missed_with_note_activation_threshold_unavailable', 0)} 条"
+            "漏检没有有效音符窗口帧，阈值状态明确为 `unavailable`，不能判为有激活或"
+            f"无激活；其中 {support.get('missed_with_note_activation_window_fallback_excluded_from_threshold', 0)} 条"
+            "保留了最近帧 fallback 数值，但已从阈值与分布中排除。这些 fallback "
+            "只供人工诊断，不进入激活结论。",
             f"- **无解码候选但激活已达到 frame 阈值**：{support.get('missed_without_decoded_candidate_but_frame_activation_ge_threshold', 0)} 条。"
             "这说明不能简单归因为“整段激活都低于阈值”；可能还与 onset 峰值、最短时长、"
             "同音高去重或候选覆盖有关，列为待调查。",
@@ -2349,7 +3280,8 @@ def render_piano_recall_diagnostics(report: dict[str, Any]) -> str:
             f"{support.get('missed_with_onset_deviation_hypothesis', 0)} 条漏检有同音高、"
             "起音在 50–250 ms 外的未使用检出。两项都是待核验的假设，不改变官方匹配。",
             "- 上述 `note_activation_peak`、`onset_activation_peak`、`cqt_fundamental_*` "
-            "与局部 RMS 都是同一时间窗内测得的数值；它们描述关联，不单独证明原因。",
+            "与局部 RMS 都是有效窗口内测得的数值（fallback 单列且不参与阈值）；"
+            "它们描述关联，不单独证明原因。",
             "",
             "### 只能归为待调查",
             "",
@@ -2374,6 +3306,10 @@ def render_piano_recall_diagnostics(report: dict[str, Any]) -> str:
             "`decoded_candidate_outcome` 信息，以及 `evidence` 子对象中的"
             "局部 RMS、CQT 基频、Basic Pitch 音符/onset 激活值。`estimated_notes` 包含"
             "每个检出音符（`status` 为 `matched` 或 `extra`）及配对的参考索引。",
+            "证据的窗口有效性和 fallback 数值在 `evidence` 的 `*_window_status`、"
+            "`*_threshold_status`、`*_window_frames`、`*_window_fallback` 字段中；"
+            "`decoded_candidate_trace` 给出该漏检对应解码候选的阶段/处置，"
+            "完整逐候选一对一追踪位于 `recall_diagnostics.decoded_candidate_trace`。",
             "",
             "复现命令（在仓库根目录）：",
             "",

@@ -435,6 +435,7 @@ class TranscriptionEngine:
                     0.71,
                     "起音对齐、同音合并、时长过滤、泛音证据核验",
                 )
+                fusion_trace_stages: list[dict[str, Any]] = []
                 fusion = fuse_note_events(
                     decoded,
                     onsets,
@@ -442,6 +443,7 @@ class TranscriptionEngine:
                     audio_duration_s=pre.duration_s,
                     fundamental_energy=analysis.fundamental_energy,
                     energy_times=analysis.times,
+                    trace_stages=fusion_trace_stages,
                 )
                 fused_notes = fusion.notes
                 details.update(fusion.diagnostics)
@@ -470,6 +472,18 @@ class TranscriptionEngine:
                     fused_notes,
                     voice_count=config.voice_count if config.polyphonic else 1,
                     timbre=timbre,
+                )
+                candidate_trace_stages = list(fusion_trace_stages)
+                candidate_trace_stages.append(
+                    {
+                        "stage": "voice_assignment_output",
+                        "notes": list(voiced_notes),
+                        "dropped": [],
+                        "details": {
+                            "input_note_count": len(fused_notes),
+                            "output_note_count": len(voiced_notes),
+                        },
+                    }
                 )
                 details.update(voice_diag)
                 details["timbre_feature"] = "median spectral centroid in first 180 ms"
@@ -519,6 +533,11 @@ class TranscriptionEngine:
                     # It is in-memory only and is not serialised to result.json.
                     "pitch_note_activations": analysis.note_activations,
                     "pitch_times": analysis.times,
+                    # Read-only, in-memory candidate provenance.  These snapshots
+                    # are intentionally excluded from result.json.
+                    "decoded_notes": list(decoded),
+                    "candidate_trace_stages": candidate_trace_stages,
+                    "raw_result_notes": list(voiced_notes),
                 }
                 details.update(
                     {
