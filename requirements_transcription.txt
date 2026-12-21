@@ -1,0 +1,25 @@
+# Independent transcription_engine dependencies (Python >= 3.11).
+# Verified locally on Python 3.13.18 / Windows 11.
+numpy>=2.0,<3
+scipy>=1.14,<2
+librosa>=0.11,<2
+soundfile>=0.13,<1
+onnxruntime>=1.20,<2
+mido>=1.3,<2
+pretty_midi>=0.2.10,<0.3
+psutil>=6,<8
+streamlit>=1.39,<2
+pandas>=2.2,<3
+pytest>=8,<10
+
+# Optional CUDA inference:
+#   pip uninstall onnxruntime
+#   pip install "onnxruntime-gpu>=1.20,<2"
+# The code requests CUDAExecutionProvider when device=cuda/auto and falls back
+# to CPU on missing provider, session-creation failure or a CUDA OOM error.
+# The current test machine has only onnxruntime CPU installed, so the real CUDA
+# execution path has not been exercised there.
+#
+# Only needed by tools/fetch_guitarset_fixture.py to re-download the small
+# licensed fixtures (normal inference and tests do not import it):
+# remotezip>=0.12,<1

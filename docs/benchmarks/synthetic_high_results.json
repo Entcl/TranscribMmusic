@@ -1,0 +1,2218 @@
+{
+  "report_type": "synthetic_labelled_benchmark",
+  "created_at": "2026-12-21T06:25:37+08:00",
+  "engine_version": "2.0.0-alpha.1",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "base_config": {
+    "mode": "high_accuracy",
+    "polyphonic": true,
+    "source_separation": false,
+    "beat_mode": "auto",
+    "manual_bpm": null,
+    "quantization": "off",
+    "rhythm_grid": "auto",
+    "pitch_confidence_threshold": 0.5,
+    "min_note_duration_s": 0.05,
+    "voice_count": null,
+    "device": "auto",
+    "model_dir": null,
+    "download_timeout_s": 900.0,
+    "onset_snap_tolerance_s": 0.035,
+    "batch_size": 4,
+    "allow_frame_only_notes": true,
+    "max_audio_seconds": null,
+    "ensure_model": true
+  },
+  "note_metric_definition": "Exact MIDI pitch and absolute onset error <= 50 ms, one-to-one matching; offsets are measured separately. pitch_accuracy is active-pitch-frame IoU at 10 ms.",
+  "warning": "These are generated additive harmonic mixtures with exact labels. They verify the implementation and catch regressions but are not evidence of accuracy on commercial recordings or dense real-world mixes.",
+  "case_count": 11,
+  "summary": {
+    "note_precision": {
+      "mean": 0.98485,
+      "median": 1.0,
+      "min": 0.91304,
+      "max": 1.0,
+      "cases": 11
+    },
+    "note_recall": {
+      "mean": 0.99587,
+      "median": 1.0,
+      "min": 0.95455,
+      "max": 1.0,
+      "cases": 11
+    },
+    "note_f1": {
+      "mean": 0.99024,
+      "median": 1.0,
+      "min": 0.93333,
+      "max": 1.0,
+      "cases": 11
+    },
+    "pitch_accuracy": {
+      "mean": 0.92178,
+      "median": 0.91558,
+      "min": 0.84365,
+      "max": 0.98408,
+      "cases": 11
+    },
+    "frame_pitch_f1": {
+      "mean": 0.95884,
+      "median": 0.95593,
+      "min": 0.91519,
+      "max": 0.99197,
+      "cases": 11
+    },
+    "onset_error_ms_mean": {
+      "mean": 7.18191,
+      "median": 8.885,
+      "min": 2.601,
+      "max": 10.837,
+      "cases": 11
+    },
+    "offset_error_ms_mean": {
+      "mean": 26.18045,
+      "median": 13.243,
+      "min": 5.122,
+      "max": 94.692,
+      "cases": 11
+    },
+    "beat_f1": {
+      "mean": 0.99432,
+      "median": 1.0,
+      "min": 0.9375,
+      "max": 1.0,
+      "cases": 11
+    },
+    "beat_mean_abs_error_ms": {
+      "mean": 7.31818,
+      "median": 8.821,
+      "min": 0.993,
+      "max": 11.943,
+      "cases": 11
+    }
+  },
+  "cases": [
+    {
+      "case": "single_melody",
+      "title": "单音旋律",
+      "description": "100 BPM，相邻半/全音级进的 12 音单声部钢琴旋律。",
+      "synthetic_ground_truth": true,
+      "config": {
+        "mode": "high_accuracy",
+        "polyphonic": true,
+        "source_separation": false,
+        "beat_mode": "auto",
+        "manual_bpm": null,
+        "quantization": "off",
+        "rhythm_grid": "auto",
+        "pitch_confidence_threshold": 0.5,
+        "min_note_duration_s": 0.05,
+        "voice_count": null,
+        "device": "auto",
+        "model_dir": null,
+        "download_timeout_s": 900.0,
+        "onset_snap_tolerance_s": 0.035,
+        "batch_size": 4,
+        "allow_frame_only_notes": true,
+        "max_audio_seconds": null,
+        "ensure_model": true
+      },
+      "model": {
+        "id": "basic_pitch_icassp2022_onnx",
+        "version": "0.4.0",
+        "license": "Apache-2.0",
+        "backend": "basic_pitch_onnx"
+      },
+      "elapsed_s": 1.502,
+      "engine_elapsed_s": 1.3995,
+      "note_count": 12,
+      "reference_note_count": 12,
+      "metrics": {
+        "note_precision": 1.0,
+        "note_recall": 1.0,
+        "note_f1": 1.0,
+        "matched_notes": 12,
+        "reference_notes": 12,
+        "estimated_notes": 12,
+        "onset_error_ms_mean": 8.885,
+        "onset_error_ms_median": 8.805,
+        "onset_bias_ms_mean": -8.885,
+        "offset_error_ms_mean": 12.868,
+        "offset_error_ms_median": 16.415,
+        "onset_tolerance_s": 0.05,
+        "frame_pitch_precision": 0.99851,
+        "frame_pitch_recall": 0.97661,
+        "frame_pitch_f1": 0.98744,
+        "pitch_accuracy": 0.97518,
+        "beat_precision": 1.0,
+        "beat_recall": 1.0,
+        "beat_f1": 1.0,
+        "beat_matched": 13,
+        "beat_mean_abs_error_ms": 8.892,
+        "beat_tolerance_s": 0.07
+      },
+      "mismatches": {
+        "missing_examples": [],
+        "extra_or_misaligned_examples": []
+      },
+      "warnings": [],
+      "gpu_memory": {
+        "before": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 721.0,
+              "memory_used_mb": 5274.0,
+              "driver": "621.47"
+            }
+          ]
+        },
+        "after": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        }
+      },
+      "hardware_end": {
+        "platform": "Windows-11-10.0.26300-SP0",
+        "python": "3.13.18",
+        "cpu_count": 16,
+        "memory": {
+          "total_mb": 64926.0,
+          "available_mb": 38989.2
+        },
+        "cuda": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        },
+        "versions": {
+          "numpy": "2.5.5",
+          "scipy": "1.18.1",
+          "librosa": "1.1.0",
+          "soundfile": "0.14.0",
+          "onnxruntime": "1.32.0",
+          "onnxruntime-gpu": null,
+          "mido": "1.3.3",
+          "pretty_midi": "0.2.11.post0",
+          "torch": null,
+          "psutil": "7.2.2"
+        }
+      },
+      "files": {
+        "notes_raw_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\single_melody\\notes_raw.json",
+        "notes_raw_csv": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\single_melody\\notes_raw.csv",
+        "raw_midi": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\single_melody\\raw.mid",
+        "beats_csv": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\single_melody\\beats.csv",
+        "diagnostics_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\single_melody\\diagnostics.json",
+        "result_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\single_melody\\result.json"
+      },
+      "stage_timings": [
+        {
+          "stage": "audio_load",
+          "duration_s": 0.0022
+        },
+        {
+          "stage": "preprocess",
+          "duration_s": 0.0053
+        },
+        {
+          "stage": "separation",
+          "duration_s": 0.0
+        },
+        {
+          "stage": "model",
+          "duration_s": 0.1317
+        },
+        {
+          "stage": "pitch",
+          "duration_s": 1.022
+        },
+        {
+          "stage": "note_decode",
+          "duration_s": 0.0083
+        },
+        {
+          "stage": "onset",
+          "duration_s": 0.0208
+        },
+        {
+          "stage": "beat",
+          "duration_s": 0.0206
+        },
+        {
+          "stage": "fusion",
+          "duration_s": 0.001
+        },
+        {
+          "stage": "voice",
+          "duration_s": 0.0208
+        },
+        {
+          "stage": "quantization",
+          "duration_s": 0.0
+        },
+        {
+          "stage": "export",
+          "duration_s": 0.0141
+        },
+        {
+          "stage": "midi_validation",
+          "duration_s": 0.0015
+        }
+      ]
+    },
+    {
+      "case": "piano_chords",
+      "title": "钢琴和弦",
+      "description": "120 BPM，每拍重新起音的三至四音和弦，C/G/Am/F 每两拍换一次。",
+      "synthetic_ground_truth": true,
+      "config": {
+        "mode": "high_accuracy",
+        "polyphonic": true,
+        "source_separation": false,
+        "beat_mode": "auto",
+        "manual_bpm": null,
+        "quantization": "off",
+        "rhythm_grid": "auto",
+        "pitch_confidence_threshold": 0.5,
+        "min_note_duration_s": 0.05,
+        "voice_count": null,
+        "device": "auto",
+        "model_dir": null,
+        "download_timeout_s": 900.0,
+        "onset_snap_tolerance_s": 0.035,
+        "batch_size": 4,
+        "allow_frame_only_notes": true,
+        "max_audio_seconds": null,
+        "ensure_model": true
+      },
+      "model": {
+        "id": "basic_pitch_icassp2022_onnx",
+        "version": "0.4.0",
+        "license": "Apache-2.0",
+        "backend": "basic_pitch_onnx"
+      },
+      "elapsed_s": 0.369,
+      "engine_elapsed_s": 0.2772,
+      "note_count": 28,
+      "reference_note_count": 28,
+      "metrics": {
+        "note_precision": 1.0,
+        "note_recall": 1.0,
+        "note_f1": 1.0,
+        "matched_notes": 28,
+        "reference_notes": 28,
+        "estimated_notes": 28,
+        "onset_error_ms_mean": 3.367,
+        "onset_error_ms_median": 3.762,
+        "onset_bias_ms_mean": -3.367,
+        "offset_error_ms_mean": 15.773,
+        "offset_error_ms_median": 17.413,
+        "onset_tolerance_s": 0.05,
+        "frame_pitch_precision": 1.0,
+        "frame_pitch_recall": 0.97874,
+        "frame_pitch_f1": 0.98926,
+        "pitch_accuracy": 0.97874,
+        "beat_precision": 1.0,
+        "beat_recall": 1.0,
+        "beat_f1": 1.0,
+        "beat_matched": 9,
+        "beat_mean_abs_error_ms": 3.415,
+        "beat_tolerance_s": 0.07
+      },
+      "mismatches": {
+        "missing_examples": [],
+        "extra_or_misaligned_examples": []
+      },
+      "warnings": [],
+      "gpu_memory": {
+        "before": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        },
+        "after": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        }
+      },
+      "hardware_end": {
+        "platform": "Windows-11-10.0.26300-SP0",
+        "python": "3.13.18",
+        "cpu_count": 16,
+        "memory": {
+          "total_mb": 64926.0,
+          "available_mb": 38995.7
+        },
+        "cuda": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        },
+        "versions": {
+          "numpy": "2.5.5",
+          "scipy": "1.18.1",
+          "librosa": "1.1.0",
+          "soundfile": "0.14.0",
+          "onnxruntime": "1.32.0",
+          "onnxruntime-gpu": null,
+          "mido": "1.3.3",
+          "pretty_midi": "0.2.11.post0",
+          "torch": null,
+          "psutil": "7.2.2"
+        }
+      },
+      "files": {
+        "notes_raw_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\piano_chords\\notes_raw.json",
+        "notes_raw_csv": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\piano_chords\\notes_raw.csv",
+        "raw_midi": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\piano_chords\\raw.mid",
+        "beats_csv": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\piano_chords\\beats.csv",
+        "diagnostics_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\piano_chords\\diagnostics.json",
+        "result_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\piano_chords\\result.json"
+      },
+      "stage_timings": [
+        {
+          "stage": "audio_load",
+          "duration_s": 0.0018
+        },
+        {
+          "stage": "preprocess",
+          "duration_s": 0.0026
+        },
+        {
+          "stage": "separation",
+          "duration_s": 0.0
+        },
+        {
+          "stage": "model",
+          "duration_s": 0.0307
+        },
+        {
+          "stage": "pitch",
+          "duration_s": 0.101
+        },
+        {
+          "stage": "note_decode",
+          "duration_s": 0.0096
+        },
+        {
+          "stage": "onset",
+          "duration_s": 0.0153
+        },
+        {
+          "stage": "beat",
+          "duration_s": 0.011
+        },
+        {
+          "stage": "fusion",
+          "duration_s": 0.0024
+        },
+        {
+          "stage": "voice",
+          "duration_s": 0.0129
+        },
+        {
+          "stage": "quantization",
+          "duration_s": 0.0
+        },
+        {
+          "stage": "export",
+          "duration_s": 0.0117
+        },
+        {
+          "stage": "midi_validation",
+          "duration_s": 0.0015
+        }
+      ]
+    },
+    {
+      "case": "bass_with_chords",
+      "title": "低音加右手和弦",
+      "description": "120 BPM，C2/G2/A2/F2 低音与每拍/半拍进入的三音和弦同时发声。",
+      "synthetic_ground_truth": true,
+      "config": {
+        "mode": "high_accuracy",
+        "polyphonic": true,
+        "source_separation": false,
+        "beat_mode": "auto",
+        "manual_bpm": null,
+        "quantization": "off",
+        "rhythm_grid": "auto",
+        "pitch_confidence_threshold": 0.5,
+        "min_note_duration_s": 0.05,
+        "voice_count": null,
+        "device": "auto",
+        "model_dir": null,
+        "download_timeout_s": 900.0,
+        "onset_snap_tolerance_s": 0.035,
+        "batch_size": 4,
+        "allow_frame_only_notes": true,
+        "max_audio_seconds": null,
+        "ensure_model": true
+      },
+      "model": {
+        "id": "basic_pitch_icassp2022_onnx",
+        "version": "0.4.0",
+        "license": "Apache-2.0",
+        "backend": "basic_pitch_onnx"
+      },
+      "elapsed_s": 0.382,
+      "engine_elapsed_s": 0.2892,
+      "note_count": 28,
+      "reference_note_count": 28,
+      "metrics": {
+        "note_precision": 1.0,
+        "note_recall": 1.0,
+        "note_f1": 1.0,
+        "matched_notes": 28,
+        "reference_notes": 28,
+        "estimated_notes": 28,
+        "onset_error_ms_mean": 3.492,
+        "onset_error_ms_median": 3.048,
+        "onset_bias_ms_mean": -3.492,
+        "offset_error_ms_mean": 48.028,
+        "offset_error_ms_median": 27.814,
+        "onset_tolerance_s": 0.05,
+        "frame_pitch_precision": 0.99609,
+        "frame_pitch_recall": 0.91913,
+        "frame_pitch_f1": 0.95606,
+        "pitch_accuracy": 0.91583,
+        "beat_precision": 1.0,
+        "beat_recall": 1.0,
+        "beat_f1": 1.0,
+        "beat_matched": 9,
+        "beat_mean_abs_error_ms": 3.707,
+        "beat_tolerance_s": 0.07
+      },
+      "mismatches": {
+        "missing_examples": [],
+        "extra_or_misaligned_examples": []
+      },
+      "warnings": [],
+      "gpu_memory": {
+        "before": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        },
+        "after": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        }
+      },
+      "hardware_end": {
+        "platform": "Windows-11-10.0.26300-SP0",
+        "python": "3.13.18",
+        "cpu_count": 16,
+        "memory": {
+          "total_mb": 64926.0,
+          "available_mb": 39006.9
+        },
+        "cuda": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        },
+        "versions": {
+          "numpy": "2.5.5",
+          "scipy": "1.18.1",
+          "librosa": "1.1.0",
+          "soundfile": "0.14.0",
+          "onnxruntime": "1.32.0",
+          "onnxruntime-gpu": null,
+          "mido": "1.3.3",
+          "pretty_midi": "0.2.11.post0",
+          "torch": null,
+          "psutil": "7.2.2"
+        }
+      },
+      "files": {
+        "notes_raw_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\bass_with_chords\\notes_raw.json",
+        "notes_raw_csv": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\bass_with_chords\\notes_raw.csv",
+        "raw_midi": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\bass_with_chords\\raw.mid",
+        "beats_csv": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\bass_with_chords\\beats.csv",
+        "diagnostics_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\bass_with_chords\\diagnostics.json",
+        "result_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\bass_with_chords\\result.json"
+      },
+      "stage_timings": [
+        {
+          "stage": "audio_load",
+          "duration_s": 0.0019
+        },
+        {
+          "stage": "preprocess",
+          "duration_s": 0.0029
+        },
+        {
+          "stage": "separation",
+          "duration_s": 0.0
+        },
+        {
+          "stage": "model",
+          "duration_s": 0.0386
+        },
+        {
+          "stage": "pitch",
+          "duration_s": 0.1018
+        },
+        {
+          "stage": "note_decode",
+          "duration_s": 0.0116
+        },
+        {
+          "stage": "onset",
+          "duration_s": 0.0125
+        },
+        {
+          "stage": "beat",
+          "duration_s": 0.0105
+        },
+        {
+          "stage": "fusion",
+          "duration_s": 0.0044
+        },
+        {
+          "stage": "voice",
+          "duration_s": 0.0131
+        },
+        {
+          "stage": "quantization",
+          "duration_s": 0.0
+        },
+        {
+          "stage": "export",
+          "duration_s": 0.0117
+        },
+        {
+          "stage": "midi_validation",
+          "duration_s": 0.0015
+        }
+      ]
+    },
+    {
+      "case": "polyphonic_counterpoint",
+      "title": "多声部复调",
+      "description": "120 BPM，三个独立节奏线条：八分音符高声部、中声部与低音长音。",
+      "synthetic_ground_truth": true,
+      "config": {
+        "mode": "high_accuracy",
+        "polyphonic": true,
+        "source_separation": false,
+        "beat_mode": "auto",
+        "manual_bpm": null,
+        "quantization": "off",
+        "rhythm_grid": "auto",
+        "pitch_confidence_threshold": 0.5,
+        "min_note_duration_s": 0.05,
+        "voice_count": null,
+        "device": "auto",
+        "model_dir": null,
+        "download_timeout_s": 900.0,
+        "onset_snap_tolerance_s": 0.035,
+        "batch_size": 4,
+        "allow_frame_only_notes": true,
+        "max_audio_seconds": null,
+        "ensure_model": true
+      },
+      "model": {
+        "id": "basic_pitch_icassp2022_onnx",
+        "version": "0.4.0",
+        "license": "Apache-2.0",
+        "backend": "basic_pitch_onnx"
+      },
+      "elapsed_s": 0.411,
+      "engine_elapsed_s": 0.3275,
+      "note_count": 23,
+      "reference_note_count": 22,
+      "metrics": {
+        "note_precision": 0.91304,
+        "note_recall": 0.95455,
+        "note_f1": 0.93333,
+        "matched_notes": 21,
+        "reference_notes": 22,
+        "estimated_notes": 23,
+        "onset_error_ms_mean": 9.493,
+        "onset_error_ms_median": 6.753,
+        "onset_bias_ms_mean": -0.892,
+        "offset_error_ms_mean": 51.873,
+        "offset_error_ms_median": 31.769,
+        "onset_tolerance_s": 0.05,
+        "frame_pitch_precision": 0.98479,
+        "frame_pitch_recall": 0.90133,
+        "frame_pitch_f1": 0.94121,
+        "pitch_accuracy": 0.88896,
+        "beat_precision": 1.0,
+        "beat_recall": 1.0,
+        "beat_f1": 1.0,
+        "beat_matched": 12,
+        "beat_mean_abs_error_ms": 6.615,
+        "beat_tolerance_s": 0.07
+      },
+      "mismatches": {
+        "missing_examples": [
+          {
+            "pitch": 64,
+            "start": 2.65,
+            "end": 3.55,
+            "velocity": 84,
+            "voice": 1,
+            "confidence": 1.0,
+            "source": "synthetic_truth",
+            "onset_strength": 0.0,
+            "harmonic_role": "fundamental",
+            "voice_confidence": 1.0,
+            "flags": []
+          }
+        ],
+        "extra_or_misaligned_examples": [
+          {
+            "pitch": 55,
+            "start": 0.998458,
+            "end": 1.126168,
+            "velocity": 81,
+            "voice": 3,
+            "confidence": 0.550717,
+            "source": "basic_pitch_onnx",
+            "onset_strength": 0.471598,
+            "harmonic_role": "fundamental",
+            "voice_confidence": 0.99,
+            "flags": [
+              "frame_only"
+            ]
+          },
+          {
+            "pitch": 64,
+            "start": 3.191339,
+            "end": 3.528028,
+            "velocity": 92,
+            "voice": 1,
+            "confidence": 0.672283,
+            "source": "basic_pitch_onnx",
+            "onset_strength": 0.962097,
+            "harmonic_role": "possible_overtone_kept",
+            "voice_confidence": 0.554761,
+            "flags": [
+              "possible_overtone_kept"
+            ]
+          }
+        ]
+      },
+      "warnings": [],
+      "gpu_memory": {
+        "before": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        },
+        "after": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        }
+      },
+      "hardware_end": {
+        "platform": "Windows-11-10.0.26300-SP0",
+        "python": "3.13.18",
+        "cpu_count": 16,
+        "memory": {
+          "total_mb": 64926.0,
+          "available_mb": 38995.5
+        },
+        "cuda": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        },
+        "versions": {
+          "numpy": "2.5.5",
+          "scipy": "1.18.1",
+          "librosa": "1.1.0",
+          "soundfile": "0.14.0",
+          "onnxruntime": "1.32.0",
+          "onnxruntime-gpu": null,
+          "mido": "1.3.3",
+          "pretty_midi": "0.2.11.post0",
+          "torch": null,
+          "psutil": "7.2.2"
+        }
+      },
+      "files": {
+        "notes_raw_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\polyphonic_counterpoint\\notes_raw.json",
+        "notes_raw_csv": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\polyphonic_counterpoint\\notes_raw.csv",
+        "raw_midi": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\polyphonic_counterpoint\\raw.mid",
+        "beats_csv": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\polyphonic_counterpoint\\beats.csv",
+        "diagnostics_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\polyphonic_counterpoint\\diagnostics.json",
+        "result_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\polyphonic_counterpoint\\result.json"
+      },
+      "stage_timings": [
+        {
+          "stage": "audio_load",
+          "duration_s": 0.0015
+        },
+        {
+          "stage": "preprocess",
+          "duration_s": 0.0032
+        },
+        {
+          "stage": "separation",
+          "duration_s": 0.0
+        },
+        {
+          "stage": "model",
+          "duration_s": 0.0367
+        },
+        {
+          "stage": "pitch",
+          "duration_s": 0.137
+        },
+        {
+          "stage": "note_decode",
+          "duration_s": 0.0112
+        },
+        {
+          "stage": "onset",
+          "duration_s": 0.0159
+        },
+        {
+          "stage": "beat",
+          "duration_s": 0.0162
+        },
+        {
+          "stage": "fusion",
+          "duration_s": 0.0038
+        },
+        {
+          "stage": "voice",
+          "duration_s": 0.0155
+        },
+        {
+          "stage": "quantization",
+          "duration_s": 0.0
+        },
+        {
+          "stage": "export",
+          "duration_s": 0.0102
+        },
+        {
+          "stage": "midi_validation",
+          "duration_s": 0.0015
+        }
+      ]
+    },
+    {
+      "case": "fast_notes",
+      "title": "快速音符",
+      "description": "132 BPM，32 个十六分音符拨弦乐句（约 113.6 ms/音）。",
+      "synthetic_ground_truth": true,
+      "config": {
+        "mode": "high_accuracy",
+        "polyphonic": true,
+        "source_separation": false,
+        "beat_mode": "auto",
+        "manual_bpm": null,
+        "quantization": "off",
+        "rhythm_grid": "auto",
+        "pitch_confidence_threshold": 0.5,
+        "min_note_duration_s": 0.035,
+        "voice_count": null,
+        "device": "auto",
+        "model_dir": null,
+        "download_timeout_s": 900.0,
+        "onset_snap_tolerance_s": 0.035,
+        "batch_size": 4,
+        "allow_frame_only_notes": true,
+        "max_audio_seconds": null,
+        "ensure_model": true
+      },
+      "model": {
+        "id": "basic_pitch_icassp2022_onnx",
+        "version": "0.4.0",
+        "license": "Apache-2.0",
+        "backend": "basic_pitch_onnx"
+      },
+      "elapsed_s": 0.389,
+      "engine_elapsed_s": 0.2975,
+      "note_count": 32,
+      "reference_note_count": 32,
+      "metrics": {
+        "note_precision": 1.0,
+        "note_recall": 1.0,
+        "note_f1": 1.0,
+        "matched_notes": 32,
+        "reference_notes": 32,
+        "estimated_notes": 32,
+        "onset_error_ms_mean": 10.404,
+        "onset_error_ms_median": 10.424,
+        "onset_bias_ms_mean": -10.404,
+        "offset_error_ms_mean": 5.122,
+        "offset_error_ms_median": 2.752,
+        "onset_tolerance_s": 0.05,
+        "frame_pitch_precision": 0.88396,
+        "frame_pitch_recall": 0.94872,
+        "frame_pitch_f1": 0.91519,
+        "pitch_accuracy": 0.84365,
+        "beat_precision": 1.0,
+        "beat_recall": 1.0,
+        "beat_f1": 1.0,
+        "beat_matched": 9,
+        "beat_mean_abs_error_ms": 10.503,
+        "beat_tolerance_s": 0.07
+      },
+      "mismatches": {
+        "missing_examples": [],
+        "extra_or_misaligned_examples": []
+      },
+      "warnings": [],
+      "gpu_memory": {
+        "before": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        },
+        "after": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        }
+      },
+      "hardware_end": {
+        "platform": "Windows-11-10.0.26300-SP0",
+        "python": "3.13.18",
+        "cpu_count": 16,
+        "memory": {
+          "total_mb": 64926.0,
+          "available_mb": 38999.2
+        },
+        "cuda": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        },
+        "versions": {
+          "numpy": "2.5.5",
+          "scipy": "1.18.1",
+          "librosa": "1.1.0",
+          "soundfile": "0.14.0",
+          "onnxruntime": "1.32.0",
+          "onnxruntime-gpu": null,
+          "mido": "1.3.3",
+          "pretty_midi": "0.2.11.post0",
+          "torch": null,
+          "psutil": "7.2.2"
+        }
+      },
+      "files": {
+        "notes_raw_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\fast_notes\\notes_raw.json",
+        "notes_raw_csv": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\fast_notes\\notes_raw.csv",
+        "raw_midi": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\fast_notes\\raw.mid",
+        "beats_csv": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\fast_notes\\beats.csv",
+        "diagnostics_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\fast_notes\\diagnostics.json",
+        "result_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\fast_notes\\result.json"
+      },
+      "stage_timings": [
+        {
+          "stage": "audio_load",
+          "duration_s": 0.0017
+        },
+        {
+          "stage": "preprocess",
+          "duration_s": 0.0025
+        },
+        {
+          "stage": "separation",
+          "duration_s": 0.0
+        },
+        {
+          "stage": "model",
+          "duration_s": 0.0343
+        },
+        {
+          "stage": "pitch",
+          "duration_s": 0.111
+        },
+        {
+          "stage": "note_decode",
+          "duration_s": 0.0119
+        },
+        {
+          "stage": "onset",
+          "duration_s": 0.0118
+        },
+        {
+          "stage": "beat",
+          "duration_s": 0.0118
+        },
+        {
+          "stage": "fusion",
+          "duration_s": 0.0021
+        },
+        {
+          "stage": "voice",
+          "duration_s": 0.0144
+        },
+        {
+          "stage": "quantization",
+          "duration_s": 0.0
+        },
+        {
+          "stage": "export",
+          "duration_s": 0.0126
+        },
+        {
+          "stage": "midi_validation",
+          "duration_s": 0.0014
+        }
+      ]
+    },
+    {
+      "case": "syncopation",
+      "title": "切分音",
+      "description": "110 BPM，八分/十六分切分与跨拍延音混合，不强制落在强拍。",
+      "synthetic_ground_truth": true,
+      "config": {
+        "mode": "high_accuracy",
+        "polyphonic": true,
+        "source_separation": false,
+        "beat_mode": "auto",
+        "manual_bpm": null,
+        "quantization": "off",
+        "rhythm_grid": "auto",
+        "pitch_confidence_threshold": 0.5,
+        "min_note_duration_s": 0.05,
+        "voice_count": null,
+        "device": "auto",
+        "model_dir": null,
+        "download_timeout_s": 900.0,
+        "onset_snap_tolerance_s": 0.035,
+        "batch_size": 4,
+        "allow_frame_only_notes": true,
+        "max_audio_seconds": null,
+        "ensure_model": true
+      },
+      "model": {
+        "id": "basic_pitch_icassp2022_onnx",
+        "version": "0.4.0",
+        "license": "Apache-2.0",
+        "backend": "basic_pitch_onnx"
+      },
+      "elapsed_s": 0.371,
+      "engine_elapsed_s": 0.2728,
+      "note_count": 12,
+      "reference_note_count": 12,
+      "metrics": {
+        "note_precision": 1.0,
+        "note_recall": 1.0,
+        "note_f1": 1.0,
+        "matched_notes": 12,
+        "reference_notes": 12,
+        "estimated_notes": 12,
+        "onset_error_ms_mean": 10.837,
+        "onset_error_ms_median": 10.841,
+        "onset_bias_ms_mean": -10.837,
+        "offset_error_ms_mean": 8.315,
+        "offset_error_ms_median": 7.133,
+        "onset_tolerance_s": 0.05,
+        "frame_pitch_precision": 0.91304,
+        "frame_pitch_recall": 1.0,
+        "frame_pitch_f1": 0.95455,
+        "pitch_accuracy": 0.91304,
+        "beat_precision": 1.0,
+        "beat_recall": 1.0,
+        "beat_f1": 1.0,
+        "beat_matched": 9,
+        "beat_mean_abs_error_ms": 11.538,
+        "beat_tolerance_s": 0.07
+      },
+      "mismatches": {
+        "missing_examples": [],
+        "extra_or_misaligned_examples": []
+      },
+      "warnings": [],
+      "gpu_memory": {
+        "before": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        },
+        "after": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        }
+      },
+      "hardware_end": {
+        "platform": "Windows-11-10.0.26300-SP0",
+        "python": "3.13.18",
+        "cpu_count": 16,
+        "memory": {
+          "total_mb": 64926.0,
+          "available_mb": 39001.3
+        },
+        "cuda": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        },
+        "versions": {
+          "numpy": "2.5.5",
+          "scipy": "1.18.1",
+          "librosa": "1.1.0",
+          "soundfile": "0.14.0",
+          "onnxruntime": "1.32.0",
+          "onnxruntime-gpu": null,
+          "mido": "1.3.3",
+          "pretty_midi": "0.2.11.post0",
+          "torch": null,
+          "psutil": "7.2.2"
+        }
+      },
+      "files": {
+        "notes_raw_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\syncopation\\notes_raw.json",
+        "notes_raw_csv": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\syncopation\\notes_raw.csv",
+        "raw_midi": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\syncopation\\raw.mid",
+        "beats_csv": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\syncopation\\beats.csv",
+        "diagnostics_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\syncopation\\diagnostics.json",
+        "result_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\syncopation\\result.json"
+      },
+      "stage_timings": [
+        {
+          "stage": "audio_load",
+          "duration_s": 0.0016
+        },
+        {
+          "stage": "preprocess",
+          "duration_s": 0.0028
+        },
+        {
+          "stage": "separation",
+          "duration_s": 0.0
+        },
+        {
+          "stage": "model",
+          "duration_s": 0.0374
+        },
+        {
+          "stage": "pitch",
+          "duration_s": 0.1009
+        },
+        {
+          "stage": "note_decode",
+          "duration_s": 0.0076
+        },
+        {
+          "stage": "onset",
+          "duration_s": 0.0131
+        },
+        {
+          "stage": "beat",
+          "duration_s": 0.0109
+        },
+        {
+          "stage": "fusion",
+          "duration_s": 0.0009
+        },
+        {
+          "stage": "voice",
+          "duration_s": 0.0124
+        },
+        {
+          "stage": "quantization",
+          "duration_s": 0.0
+        },
+        {
+          "stage": "export",
+          "duration_s": 0.0097
+        },
+        {
+          "stage": "midi_validation",
+          "duration_s": 0.0012
+        }
+      ]
+    },
+    {
+      "case": "triplets",
+      "title": "三连音",
+      "description": "120 BPM，每拍三个等分的 18 音三连音旋律。",
+      "synthetic_ground_truth": true,
+      "config": {
+        "mode": "high_accuracy",
+        "polyphonic": true,
+        "source_separation": false,
+        "beat_mode": "auto",
+        "manual_bpm": null,
+        "quantization": "off",
+        "rhythm_grid": "auto",
+        "pitch_confidence_threshold": 0.5,
+        "min_note_duration_s": 0.035,
+        "voice_count": null,
+        "device": "auto",
+        "model_dir": null,
+        "download_timeout_s": 900.0,
+        "onset_snap_tolerance_s": 0.035,
+        "batch_size": 4,
+        "allow_frame_only_notes": true,
+        "max_audio_seconds": null,
+        "ensure_model": true
+      },
+      "model": {
+        "id": "basic_pitch_icassp2022_onnx",
+        "version": "0.4.0",
+        "license": "Apache-2.0",
+        "backend": "basic_pitch_onnx"
+      },
+      "elapsed_s": 0.382,
+      "engine_elapsed_s": 0.2853,
+      "note_count": 18,
+      "reference_note_count": 18,
+      "metrics": {
+        "note_precision": 1.0,
+        "note_recall": 1.0,
+        "note_f1": 1.0,
+        "matched_notes": 18,
+        "reference_notes": 18,
+        "estimated_notes": 18,
+        "onset_error_ms_mean": 9.357,
+        "onset_error_ms_median": 9.437,
+        "onset_bias_ms_mean": -9.357,
+        "offset_error_ms_mean": 9.148,
+        "offset_error_ms_median": 6.913,
+        "onset_tolerance_s": 0.05,
+        "frame_pitch_precision": 0.95122,
+        "frame_pitch_recall": 0.93976,
+        "frame_pitch_f1": 0.94545,
+        "pitch_accuracy": 0.89655,
+        "beat_precision": 1.0,
+        "beat_recall": 1.0,
+        "beat_f1": 1.0,
+        "beat_matched": 7,
+        "beat_mean_abs_error_ms": 9.233,
+        "beat_tolerance_s": 0.07
+      },
+      "mismatches": {
+        "missing_examples": [],
+        "extra_or_misaligned_examples": []
+      },
+      "warnings": [],
+      "gpu_memory": {
+        "before": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        },
+        "after": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        }
+      },
+      "hardware_end": {
+        "platform": "Windows-11-10.0.26300-SP0",
+        "python": "3.13.18",
+        "cpu_count": 16,
+        "memory": {
+          "total_mb": 64926.0,
+          "available_mb": 39001.1
+        },
+        "cuda": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        },
+        "versions": {
+          "numpy": "2.5.5",
+          "scipy": "1.18.1",
+          "librosa": "1.1.0",
+          "soundfile": "0.14.0",
+          "onnxruntime": "1.32.0",
+          "onnxruntime-gpu": null,
+          "mido": "1.3.3",
+          "pretty_midi": "0.2.11.post0",
+          "torch": null,
+          "psutil": "7.2.2"
+        }
+      },
+      "files": {
+        "notes_raw_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\triplets\\notes_raw.json",
+        "notes_raw_csv": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\triplets\\notes_raw.csv",
+        "raw_midi": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\triplets\\raw.mid",
+        "beats_csv": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\triplets\\beats.csv",
+        "diagnostics_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\triplets\\diagnostics.json",
+        "result_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\triplets\\result.json"
+      },
+      "stage_timings": [
+        {
+          "stage": "audio_load",
+          "duration_s": 0.0015
+        },
+        {
+          "stage": "preprocess",
+          "duration_s": 0.0023
+        },
+        {
+          "stage": "separation",
+          "duration_s": 0.0
+        },
+        {
+          "stage": "model",
+          "duration_s": 0.0349
+        },
+        {
+          "stage": "pitch",
+          "duration_s": 0.1018
+        },
+        {
+          "stage": "note_decode",
+          "duration_s": 0.0082
+        },
+        {
+          "stage": "onset",
+          "duration_s": 0.0101
+        },
+        {
+          "stage": "beat",
+          "duration_s": 0.0094
+        },
+        {
+          "stage": "fusion",
+          "duration_s": 0.0013
+        },
+        {
+          "stage": "voice",
+          "duration_s": 0.0109
+        },
+        {
+          "stage": "quantization",
+          "duration_s": 0.0
+        },
+        {
+          "stage": "export",
+          "duration_s": 0.0109
+        },
+        {
+          "stage": "midi_validation",
+          "duration_s": 0.0015
+        }
+      ]
+    },
+    {
+      "case": "tempo_ramp",
+      "title": "速度变化（渐快）",
+      "description": "约 8 秒内从 90 BPM 连续加速到约 140 BPM 的八分音符旋律。",
+      "synthetic_ground_truth": true,
+      "config": {
+        "mode": "high_accuracy",
+        "polyphonic": true,
+        "source_separation": false,
+        "beat_mode": "auto",
+        "manual_bpm": null,
+        "quantization": "off",
+        "rhythm_grid": "auto",
+        "pitch_confidence_threshold": 0.5,
+        "min_note_duration_s": 0.05,
+        "voice_count": null,
+        "device": "auto",
+        "model_dir": null,
+        "download_timeout_s": 900.0,
+        "onset_snap_tolerance_s": 0.035,
+        "batch_size": 4,
+        "allow_frame_only_notes": true,
+        "max_audio_seconds": null,
+        "ensure_model": true
+      },
+      "model": {
+        "id": "basic_pitch_icassp2022_onnx",
+        "version": "0.4.0",
+        "license": "Apache-2.0",
+        "backend": "basic_pitch_onnx"
+      },
+      "elapsed_s": 0.476,
+      "engine_elapsed_s": 0.3842,
+      "note_count": 30,
+      "reference_note_count": 30,
+      "metrics": {
+        "note_precision": 1.0,
+        "note_recall": 1.0,
+        "note_f1": 1.0,
+        "matched_notes": 30,
+        "reference_notes": 30,
+        "estimated_notes": 30,
+        "onset_error_ms_mean": 8.619,
+        "onset_error_ms_median": 8.949,
+        "onset_bias_ms_mean": -8.619,
+        "offset_error_ms_mean": 13.243,
+        "offset_error_ms_median": 14.858,
+        "onset_tolerance_s": 0.05,
+        "frame_pitch_precision": 0.9618,
+        "frame_pitch_recall": 0.95013,
+        "frame_pitch_f1": 0.95593,
+        "pitch_accuracy": 0.91558,
+        "beat_precision": 0.9375,
+        "beat_recall": 0.9375,
+        "beat_f1": 0.9375,
+        "beat_matched": 15,
+        "beat_mean_abs_error_ms": 11.943,
+        "beat_tolerance_s": 0.07
+      },
+      "mismatches": {
+        "missing_examples": [],
+        "extra_or_misaligned_examples": []
+      },
+      "warnings": [],
+      "gpu_memory": {
+        "before": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        },
+        "after": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        }
+      },
+      "hardware_end": {
+        "platform": "Windows-11-10.0.26300-SP0",
+        "python": "3.13.18",
+        "cpu_count": 16,
+        "memory": {
+          "total_mb": 64926.0,
+          "available_mb": 38994.8
+        },
+        "cuda": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        },
+        "versions": {
+          "numpy": "2.5.5",
+          "scipy": "1.18.1",
+          "librosa": "1.1.0",
+          "soundfile": "0.14.0",
+          "onnxruntime": "1.32.0",
+          "onnxruntime-gpu": null,
+          "mido": "1.3.3",
+          "pretty_midi": "0.2.11.post0",
+          "torch": null,
+          "psutil": "7.2.2"
+        }
+      },
+      "files": {
+        "notes_raw_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\tempo_ramp\\notes_raw.json",
+        "notes_raw_csv": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\tempo_ramp\\notes_raw.csv",
+        "raw_midi": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\tempo_ramp\\raw.mid",
+        "beats_csv": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\tempo_ramp\\beats.csv",
+        "diagnostics_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\tempo_ramp\\diagnostics.json",
+        "result_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\tempo_ramp\\result.json"
+      },
+      "stage_timings": [
+        {
+          "stage": "audio_load",
+          "duration_s": 0.0017
+        },
+        {
+          "stage": "preprocess",
+          "duration_s": 0.0051
+        },
+        {
+          "stage": "separation",
+          "duration_s": 0.0001
+        },
+        {
+          "stage": "model",
+          "duration_s": 0.0367
+        },
+        {
+          "stage": "pitch",
+          "duration_s": 0.1568
+        },
+        {
+          "stage": "note_decode",
+          "duration_s": 0.0109
+        },
+        {
+          "stage": "onset",
+          "duration_s": 0.0248
+        },
+        {
+          "stage": "beat",
+          "duration_s": 0.024
+        },
+        {
+          "stage": "fusion",
+          "duration_s": 0.0024
+        },
+        {
+          "stage": "voice",
+          "duration_s": 0.0221
+        },
+        {
+          "stage": "quantization",
+          "duration_s": 0.0
+        },
+        {
+          "stage": "export",
+          "duration_s": 0.0168
+        },
+        {
+          "stage": "midi_validation",
+          "duration_s": 0.0024
+        }
+      ]
+    },
+    {
+      "case": "reverb_sustain",
+      "title": "长延音与混响",
+      "description": "88 BPM，长和弦、真实八度叠加、1 秒混响尾音与低电平噪声。",
+      "synthetic_ground_truth": true,
+      "config": {
+        "mode": "high_accuracy",
+        "polyphonic": true,
+        "source_separation": false,
+        "beat_mode": "auto",
+        "manual_bpm": null,
+        "quantization": "off",
+        "rhythm_grid": "auto",
+        "pitch_confidence_threshold": 0.5,
+        "min_note_duration_s": 0.05,
+        "voice_count": null,
+        "device": "auto",
+        "model_dir": null,
+        "download_timeout_s": 900.0,
+        "onset_snap_tolerance_s": 0.035,
+        "batch_size": 4,
+        "allow_frame_only_notes": true,
+        "max_audio_seconds": null,
+        "ensure_model": true
+      },
+      "model": {
+        "id": "basic_pitch_icassp2022_onnx",
+        "version": "0.4.0",
+        "license": "Apache-2.0",
+        "backend": "basic_pitch_onnx"
+      },
+      "elapsed_s": 0.442,
+      "engine_elapsed_s": 0.3414,
+      "note_count": 19,
+      "reference_note_count": 18,
+      "metrics": {
+        "note_precision": 0.94737,
+        "note_recall": 1.0,
+        "note_f1": 0.97297,
+        "matched_notes": 18,
+        "reference_notes": 18,
+        "estimated_notes": 19,
+        "onset_error_ms_mean": 2.601,
+        "onset_error_ms_median": 2.015,
+        "onset_bias_ms_mean": -2.601,
+        "offset_error_ms_mean": 94.692,
+        "offset_error_ms_median": 30.793,
+        "onset_tolerance_s": 0.05,
+        "frame_pitch_precision": 0.95962,
+        "frame_pitch_recall": 0.95418,
+        "frame_pitch_f1": 0.95689,
+        "pitch_accuracy": 0.91735,
+        "beat_precision": 1.0,
+        "beat_recall": 1.0,
+        "beat_f1": 1.0,
+        "beat_matched": 10,
+        "beat_mean_abs_error_ms": 4.84,
+        "beat_tolerance_s": 0.07
+      },
+      "mismatches": {
+        "missing_examples": [],
+        "extra_or_misaligned_examples": [
+          {
+            "pitch": 55,
+            "start": 1.648617,
+            "end": 1.706667,
+            "velocity": 92,
+            "voice": 0,
+            "confidence": 0.671197,
+            "source": "basic_pitch_onnx",
+            "onset_strength": 0.846313,
+            "harmonic_role": "possible_overtone_kept",
+            "voice_confidence": 0.99,
+            "flags": [
+              "possible_overtone_kept"
+            ]
+          }
+        ]
+      },
+      "warnings": [],
+      "gpu_memory": {
+        "before": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        },
+        "after": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        }
+      },
+      "hardware_end": {
+        "platform": "Windows-11-10.0.26300-SP0",
+        "python": "3.13.18",
+        "cpu_count": 16,
+        "memory": {
+          "total_mb": 64926.0,
+          "available_mb": 39001.5
+        },
+        "cuda": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        },
+        "versions": {
+          "numpy": "2.5.5",
+          "scipy": "1.18.1",
+          "librosa": "1.1.0",
+          "soundfile": "0.14.0",
+          "onnxruntime": "1.32.0",
+          "onnxruntime-gpu": null,
+          "mido": "1.3.3",
+          "pretty_midi": "0.2.11.post0",
+          "torch": null,
+          "psutil": "7.2.2"
+        }
+      },
+      "files": {
+        "notes_raw_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\reverb_sustain\\notes_raw.json",
+        "notes_raw_csv": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\reverb_sustain\\notes_raw.csv",
+        "raw_midi": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\reverb_sustain\\raw.mid",
+        "beats_csv": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\reverb_sustain\\beats.csv",
+        "diagnostics_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\reverb_sustain\\diagnostics.json",
+        "result_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\reverb_sustain\\result.json"
+      },
+      "stage_timings": [
+        {
+          "stage": "audio_load",
+          "duration_s": 0.0016
+        },
+        {
+          "stage": "preprocess",
+          "duration_s": 0.004
+        },
+        {
+          "stage": "separation",
+          "duration_s": 0.0
+        },
+        {
+          "stage": "model",
+          "duration_s": 0.0305
+        },
+        {
+          "stage": "pitch",
+          "duration_s": 0.1428
+        },
+        {
+          "stage": "note_decode",
+          "duration_s": 0.0114
+        },
+        {
+          "stage": "onset",
+          "duration_s": 0.0185
+        },
+        {
+          "stage": "beat",
+          "duration_s": 0.0176
+        },
+        {
+          "stage": "fusion",
+          "duration_s": 0.0024
+        },
+        {
+          "stage": "voice",
+          "duration_s": 0.0172
+        },
+        {
+          "stage": "quantization",
+          "duration_s": 0.0
+        },
+        {
+          "stage": "export",
+          "duration_s": 0.0173
+        },
+        {
+          "stage": "midi_validation",
+          "duration_s": 0.0013
+        }
+      ]
+    },
+    {
+      "case": "mixed_instruments",
+      "title": "不同乐器混合",
+      "description": "116 BPM，长笛旋律、拨弦分解和弦与低音提琴式低音，共 16 个八分音符。",
+      "synthetic_ground_truth": true,
+      "config": {
+        "mode": "high_accuracy",
+        "polyphonic": true,
+        "source_separation": false,
+        "beat_mode": "auto",
+        "manual_bpm": null,
+        "quantization": "off",
+        "rhythm_grid": "auto",
+        "pitch_confidence_threshold": 0.5,
+        "min_note_duration_s": 0.05,
+        "voice_count": null,
+        "device": "auto",
+        "model_dir": null,
+        "download_timeout_s": 900.0,
+        "onset_snap_tolerance_s": 0.035,
+        "batch_size": 4,
+        "allow_frame_only_notes": true,
+        "max_audio_seconds": null,
+        "ensure_model": true
+      },
+      "model": {
+        "id": "basic_pitch_icassp2022_onnx",
+        "version": "0.4.0",
+        "license": "Apache-2.0",
+        "backend": "basic_pitch_onnx"
+      },
+      "elapsed_s": 0.4,
+      "engine_elapsed_s": 0.3008,
+      "note_count": 37,
+      "reference_note_count": 36,
+      "metrics": {
+        "note_precision": 0.97297,
+        "note_recall": 1.0,
+        "note_f1": 0.9863,
+        "matched_notes": 36,
+        "reference_notes": 36,
+        "estimated_notes": 37,
+        "onset_error_ms_mean": 3.003,
+        "onset_error_ms_median": 1.59,
+        "onset_bias_ms_mean": -0.009,
+        "offset_error_ms_mean": 20.028,
+        "offset_error_ms_median": 13.548,
+        "onset_tolerance_s": 0.05,
+        "frame_pitch_precision": 0.98035,
+        "frame_pitch_recall": 0.92759,
+        "frame_pitch_f1": 0.95324,
+        "pitch_accuracy": 0.91066,
+        "beat_precision": 1.0,
+        "beat_recall": 1.0,
+        "beat_f1": 1.0,
+        "beat_matched": 9,
+        "beat_mean_abs_error_ms": 0.993,
+        "beat_tolerance_s": 0.07
+      },
+      "mismatches": {
+        "missing_examples": [],
+        "extra_or_misaligned_examples": [
+          {
+            "pitch": 53,
+            "start": 3.343673,
+            "end": 3.424943,
+            "velocity": 81,
+            "voice": 2,
+            "confidence": 0.551081,
+            "source": "basic_pitch_onnx",
+            "onset_strength": 0.514638,
+            "harmonic_role": "possible_overtone_kept",
+            "voice_confidence": 0.99,
+            "flags": [
+              "possible_overtone_kept"
+            ]
+          }
+        ]
+      },
+      "warnings": [],
+      "gpu_memory": {
+        "before": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        },
+        "after": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        }
+      },
+      "hardware_end": {
+        "platform": "Windows-11-10.0.26300-SP0",
+        "python": "3.13.18",
+        "cpu_count": 16,
+        "memory": {
+          "total_mb": 64926.0,
+          "available_mb": 39003.1
+        },
+        "cuda": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        },
+        "versions": {
+          "numpy": "2.5.5",
+          "scipy": "1.18.1",
+          "librosa": "1.1.0",
+          "soundfile": "0.14.0",
+          "onnxruntime": "1.32.0",
+          "onnxruntime-gpu": null,
+          "mido": "1.3.3",
+          "pretty_midi": "0.2.11.post0",
+          "torch": null,
+          "psutil": "7.2.2"
+        }
+      },
+      "files": {
+        "notes_raw_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\mixed_instruments\\notes_raw.json",
+        "notes_raw_csv": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\mixed_instruments\\notes_raw.csv",
+        "raw_midi": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\mixed_instruments\\raw.mid",
+        "beats_csv": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\mixed_instruments\\beats.csv",
+        "diagnostics_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\mixed_instruments\\diagnostics.json",
+        "result_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\mixed_instruments\\result.json"
+      },
+      "stage_timings": [
+        {
+          "stage": "audio_load",
+          "duration_s": 0.0018
+        },
+        {
+          "stage": "preprocess",
+          "duration_s": 0.0028
+        },
+        {
+          "stage": "separation",
+          "duration_s": 0.0
+        },
+        {
+          "stage": "model",
+          "duration_s": 0.0343
+        },
+        {
+          "stage": "pitch",
+          "duration_s": 0.1022
+        },
+        {
+          "stage": "note_decode",
+          "duration_s": 0.0117
+        },
+        {
+          "stage": "onset",
+          "duration_s": 0.0126
+        },
+        {
+          "stage": "beat",
+          "duration_s": 0.0104
+        },
+        {
+          "stage": "fusion",
+          "duration_s": 0.005
+        },
+        {
+          "stage": "voice",
+          "duration_s": 0.0141
+        },
+        {
+          "stage": "quantization",
+          "duration_s": 0.0
+        },
+        {
+          "stage": "export",
+          "duration_s": 0.018
+        },
+        {
+          "stage": "midi_validation",
+          "duration_s": 0.0017
+        }
+      ]
+    },
+    {
+      "case": "pickup_melody",
+      "title": "弱起",
+      "description": "100 BPM，强拍前 0.5 拍弱起，随后四拍旋律。",
+      "synthetic_ground_truth": true,
+      "config": {
+        "mode": "high_accuracy",
+        "polyphonic": true,
+        "source_separation": false,
+        "beat_mode": "auto",
+        "manual_bpm": null,
+        "quantization": "off",
+        "rhythm_grid": "auto",
+        "pitch_confidence_threshold": 0.5,
+        "min_note_duration_s": 0.05,
+        "voice_count": null,
+        "device": "auto",
+        "model_dir": null,
+        "download_timeout_s": 900.0,
+        "onset_snap_tolerance_s": 0.035,
+        "batch_size": 4,
+        "allow_frame_only_notes": true,
+        "max_audio_seconds": null,
+        "ensure_model": true
+      },
+      "model": {
+        "id": "basic_pitch_icassp2022_onnx",
+        "version": "0.4.0",
+        "license": "Apache-2.0",
+        "backend": "basic_pitch_onnx"
+      },
+      "elapsed_s": 0.37,
+      "engine_elapsed_s": 0.2814,
+      "note_count": 6,
+      "reference_note_count": 6,
+      "metrics": {
+        "note_precision": 1.0,
+        "note_recall": 1.0,
+        "note_f1": 1.0,
+        "matched_notes": 6,
+        "reference_notes": 6,
+        "estimated_notes": 6,
+        "onset_error_ms_mean": 8.943,
+        "onset_error_ms_median": 8.923,
+        "onset_bias_ms_mean": -8.943,
+        "offset_error_ms_mean": 8.895,
+        "offset_error_ms_median": 9.916,
+        "onset_tolerance_s": 0.05,
+        "frame_pitch_precision": 0.99357,
+        "frame_pitch_recall": 0.99038,
+        "frame_pitch_f1": 0.99197,
+        "pitch_accuracy": 0.98408,
+        "beat_precision": 1.0,
+        "beat_recall": 1.0,
+        "beat_f1": 1.0,
+        "beat_matched": 6,
+        "beat_mean_abs_error_ms": 8.821,
+        "beat_tolerance_s": 0.07
+      },
+      "mismatches": {
+        "missing_examples": [],
+        "extra_or_misaligned_examples": []
+      },
+      "warnings": [],
+      "gpu_memory": {
+        "before": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        },
+        "after": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        }
+      },
+      "hardware_end": {
+        "platform": "Windows-11-10.0.26300-SP0",
+        "python": "3.13.18",
+        "cpu_count": 16,
+        "memory": {
+          "total_mb": 64926.0,
+          "available_mb": 38996.5
+        },
+        "cuda": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        },
+        "versions": {
+          "numpy": "2.5.5",
+          "scipy": "1.18.1",
+          "librosa": "1.1.0",
+          "soundfile": "0.14.0",
+          "onnxruntime": "1.32.0",
+          "onnxruntime-gpu": null,
+          "mido": "1.3.3",
+          "pretty_midi": "0.2.11.post0",
+          "torch": null,
+          "psutil": "7.2.2"
+        }
+      },
+      "files": {
+        "notes_raw_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\pickup_melody\\notes_raw.json",
+        "notes_raw_csv": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\pickup_melody\\notes_raw.csv",
+        "raw_midi": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\pickup_melody\\raw.mid",
+        "beats_csv": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\pickup_melody\\beats.csv",
+        "diagnostics_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\pickup_melody\\diagnostics.json",
+        "result_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\synthetic_high\\runs\\pickup_melody\\result.json"
+      },
+      "stage_timings": [
+        {
+          "stage": "audio_load",
+          "duration_s": 0.0016
+        },
+        {
+          "stage": "preprocess",
+          "duration_s": 0.0022
+        },
+        {
+          "stage": "separation",
+          "duration_s": 0.0
+        },
+        {
+          "stage": "model",
+          "duration_s": 0.033
+        },
+        {
+          "stage": "pitch",
+          "duration_s": 0.1132
+        },
+        {
+          "stage": "note_decode",
+          "duration_s": 0.0065
+        },
+        {
+          "stage": "onset",
+          "duration_s": 0.0116
+        },
+        {
+          "stage": "beat",
+          "duration_s": 0.0088
+        },
+        {
+          "stage": "fusion",
+          "duration_s": 0.0007
+        },
+        {
+          "stage": "voice",
+          "duration_s": 0.0096
+        },
+        {
+          "stage": "quantization",
+          "duration_s": 0.0
+        },
+        {
+          "stage": "export",
+          "duration_s": 0.011
+        },
+        {
+          "stage": "midi_validation",
+          "duration_s": 0.001
+        }
+      ]
+    }
+  ],
+  "hardware": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.13.18",
+    "cpu_count": 16,
+    "memory": {
+      "total_mb": 64926.0,
+      "available_mb": 39020.2
+    },
+    "cuda": {
+      "gpus": [
+        {
+          "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+          "memory_total_mb": 6144.0,
+          "memory_free_mb": 722.0,
+          "memory_used_mb": 5273.0,
+          "driver": "621.47"
+        }
+      ]
+    },
+    "versions": {
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "librosa": "1.1.0",
+      "soundfile": "0.14.0",
+      "onnxruntime": "1.32.0",
+      "onnxruntime-gpu": null,
+      "mido": "1.3.3",
+      "pretty_midi": "0.2.11.post0",
+      "torch": null,
+      "psutil": "7.2.2"
+    }
+  }
+}

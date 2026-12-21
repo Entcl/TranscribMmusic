@@ -6,6 +6,30 @@
 
 > 自动扒谱结果仅供参考，请人工听辨校对。
 
+## 新版独立多声部引擎（2.0.0-alpha.1）
+
+仓库现在包含一套**独立于旧 MuScriptor 调用链**的新引擎，位于
+`transcription_engine/`。旧版实现保留不变；启动 `app.py` 后，第一个标签页是
+`✨ 新版多声部引擎（独立）`，第二个标签页是 `🎧 旧版 MuScriptor`，可直接切换。
+新引擎也可完全脱离 Streamlit 运行：
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements_transcription.txt
+.\.venv\Scripts\python.exe -m transcription_engine "input.wav" --output-dir outputs\my_song
+.\.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+它输出未经量化的原始 MIDI（默认）与可选量化 MIDI，包含多音高活动检测、
+Basic Pitch ONNX（高精度）/ 内置 CQT 谐波 KL-NMF（快速）、独立起音与可变速
+节拍/Tempo Map、泛音证据过滤、声部归属、MIDI 回读验证、模型断点续传下载与
+SHA256 校验。完整算法、参数、真实 GuitarSet 与合成基准结果、限制见
+[docs/transcription_engine.md](docs/transcription_engine.md)；
+模型/数据许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+> 已测真实数据只有两段 GuitarSet 木吉他（solo/comp），不是商业多乐器混音；
+> 合成标注基准很高，但真实 comp 的音符 F1 为 0.772、Beat F1 为 0.536。
+> 没有旧版基线对比，不声称“比旧版更准”；自动结果仍需人工校对。
+
 ## 中文
 
 ### 功能
@@ -38,6 +62,7 @@
 powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m pip install -r requirements_v1_2_additions.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements_transcription.txt
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
@@ -53,7 +78,7 @@ uvx hf auth login
 
 ### 使用流程
 
-1. 在「音频转 MIDI」上传音频，建议先用 30～60 秒片段；选模型（默认 `medium`），点击转录并下载 ZIP。
+1. 在第一个标签页「✨ 新版多声部引擎（独立）」上传音频，设置识别模式、多声部、节拍/量化等并运行；也可切到「🎧 旧版 MuScriptor」沿用旧流程（建议 30～60 秒片段，默认 `medium`）。
 2. 在「MIDI 自动质量检测」上传 MIDI，可附加原始音频，导出质量报告。
 3. 在「MIDI 转吉他六线谱」上传 MIDI / MusicXML，选调弦和最高品位，导出六线谱文件。
 
@@ -71,14 +96,37 @@ beat_this 权重位置：
 
 | 路径 | 用途 |
 | --- | --- |
-| `app.py` | 三个页面的 Streamlit 界面与流程 |
+| `app.py` | 四个标签页的 Streamlit 界面（新版、旧版、质量检测、六线谱）与流程 |
+| `ui_new_engine.py` | 新版独立引擎标签页的配置、阶段进度与结果下载 |
+| `transcription_engine/` | 独立多声部引擎、模型管理、CLI、评估与自动测试 |
+| `tools/` | 基准与真实 GuitarSet 小夹具下载工具 |
+| `models/` | 统一模型缓存（含官方 Basic Pitch ONNX 及许可文件） |
+| `benchmark_data/guitarset/` | CC BY 4.0 的真实 GuitarSet 小夹具与标注 |
+| `docs/transcription_engine.md` | 新引擎架构、运行、结果与已知限制 |
+| `docs/benchmarks/` | 本轮合成/真实标注基准报告（可复查指标与硬件快照） |
 | `quality_analysis.py` | MIDI 质量诊断与音频辅助分析 |
 | `guitar_tab.py` | MIDI / MusicXML 转吉他六线谱 |
+| `render_wav.py` | 加法合成渲染器（研究脚本共用） |
 | `ensure_beat_this.py` | beat_this 权重校验与续传下载 |
 | `install.ps1` | 依赖安装 |
 | `start.bat` / `一键启动.bat` / `pycharm_setup_and_run.bat` | 启动脚本 |
 | `requirements.txt` / `requirements_v1_2_additions.txt` | Python 依赖 |
 | `outputs/` | 本地结果（不入库） |
+| `research/` | 节奏 / 旋律 / 混合版实验脚本（不参与主程序运行） |
+| `data/` | 音频缓存与 MIDI / WAV 素材（整个目录不入库） |
+| `docs/` | 各版本说明与设计文档 |
+
+`research/` 按阶段再分三层，脚本之间不互相依赖，只依赖项目根目录的
+`render_wav.py` 和 `data/` 里的音频缓存：
+
+| 子目录 | 内容 |
+| --- | --- |
+| `research/v3_rhythm/` | v3 节奏修正：起音包络与 MIDI 网格的互相关对齐 |
+| `research/v4_melody/` | v4 旋律重识别：分槽读谱、色度定位 |
+| `research/v7_hybrid/` | v5→v7 逐音判定与混合版构建 |
+
+这些脚本里所有路径都由 `__file__` 推导（`_PROJ` / `_DATA` / `_MIDI`），
+整个项目目录可以任意移动或改名，不需要改代码。
 
 ### 已知限制
 
@@ -88,10 +136,18 @@ beat_this 权重位置：
 - 扫描版 PDF、图片不能直接识谱；请先转成 MusicXML 或用 MIDI 输入。
 - 五线谱输出需要 MuseScore 4；未安装时保持关闭，转录仍输出 MIDI。特殊路径可设 `MUSCRIPTOR_MUSESCORE` 指向 `MuseScore4.exe`。
 - 保留原始绝对音高，不自动移调或强制 A4=440Hz；不自动融合不同模型的音符。
+- 新版引擎的主要限制见 [docs/transcription_engine.md](docs/transcription_engine.md)：
+  Basic Pitch 官方更擅长单乐器混音；声部归属不是分轨真值；真实吉他的节拍
+  与和弦召回仍有限；本机只验证了 CPU ONNX 路径与 CUDA 回退提示，未跑通真实
+  CUDA 推理；未在商业密集多声部混音上做准确率验收。
 
 ### 版本记录
 
 - **v1.2.1（core）**：只保留音频转 MIDI、质量检测、吉他六线谱三个页面；移除双 MIDI 对照、局部对齐与重扒。源码通过语法编译；构建环境没有 Streamlit，未做 Windows 端到端实测。
+- **2.0.0-alpha.1（独立引擎新增）**：新增 `transcription_engine/` 独立流水线与
+  Streamlit 新版标签页；旧版 `app.py` MuScriptor 路径、质量检测、六线谱保留；
+  105 项自动测试通过；合成 11 用例 Note F1 均值 0.990（高精度）/0.839（快速）；
+  真实 GuitarSet solo/comp Note F1 0.878/0.772（不是商业混音验收，不与旧版比较）。
 - **v1.2**：新增 MIDI 质量检测和吉他六线谱；离线测试中 627 个音符全部可映射到弦/品位。
 - **v1.1.1**：固定项目目录与一键启动；修复 Windows 子进程乱码和 MuseScore 缺失时的 sheets 报错。
 - **v1.1**：安装脚本支持绕过执行策略；新增 beat_this 权重自检；默认 `medium`。
@@ -134,6 +190,7 @@ Manual setup:
 powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m pip install -r requirements_v1_2_additions.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements_transcription.txt
 .\.venv\Scripts\python.exe -m streamlit run app.py
 uvx hf auth login
 ```
@@ -155,12 +212,31 @@ Results go to `outputs/<timestamp>/`; `outputs/` is gitignored and never uploade
 | Path | Purpose |
 | --- | --- |
 | `app.py` | Three-page Streamlit UI |
+| `ui_new_engine.py` | New independent-engine tab (config, live progress, downloads) |
+| `transcription_engine/` | Independent engine, model manager, CLI, evaluation and tests |
+| `docs/transcription_engine.md` | New-engine design, commands, measured results and limits |
 | `quality_analysis.py` | MIDI diagnostics and audio-assisted analysis |
 | `guitar_tab.py` | MIDI / MusicXML to guitar TAB |
+| `render_wav.py` | Additive synthesis renderer shared by the research scripts |
 | `ensure_beat_this.py` | Checkpoint verification and resumable download |
 | `install.ps1`, `*.bat` | Install and launch helpers |
 | `requirements*.txt` | Python dependencies |
 | `outputs/` | Generated results (local only) |
+| `research/` | Rhythm / melody / hybrid experiments, not used by the app |
+| `data/` | Audio caches and MIDI / WAV material (whole directory local only) |
+| `docs/` | Per-version notes and design documents |
+
+`research/` is split by stage; the scripts are independent one-offs that only
+depend on the root `render_wav.py` and the caches in `data/`:
+
+| Subdirectory | Contents |
+| --- | --- |
+| `research/v3_rhythm/` | v3 rhythm repair: cross-correlating the onset envelope against the MIDI grid |
+| `research/v4_melody/` | v4 melody re-identification: slot-by-slot reading, chroma localisation |
+| `research/v7_hybrid/` | v5→v7 per-note arbitration and hybrid build |
+
+Every path in these scripts is derived from `__file__` (`_PROJ` / `_DATA` /
+`_MIDI`), so the project folder can be moved or renamed without editing code.
 
 ### Known limitations
 

@@ -16,39 +16,56 @@ os.environ.setdefault("HF_ENDPOINT", "https://hf-mirror.com")
 
 import streamlit as st
 
+from uv_env import (
+    build_env,
+    build_runtime_env,
+    failure_hint,
+    find_cached_muscriptor,
+    find_uvx,
+)
+
+
+def log_plan(lines: list[str]) -> None:
+    """把本次运行打算做什么打印到浏览器 F12 控制台。
+
+    Streamlit 跑在服务端，Python 的 print 到不了浏览器，所以这里注入一个
+    1 像素高的 iframe，用 console.log 输出。Chrome / Edge 的 DevTools 默认会
+    把 iframe 里的 console 消息显示在主控制台里（带来源标注），几乎不占版面。
+    注意 st.iframe 不接受 height=0，会抛 StreamlitInvalidHeightError。
+    """
+    payload = json.dumps(lines, ensure_ascii=False).replace("</", "<\\/")
+    st.iframe(
+        f"""
+        <script>
+        (function () {{
+            const rows = {payload};
+            const title = "[Music Transcriber] 本次运行计划";
+            if (console.groupCollapsed) {{
+                console.groupCollapsed(title);
+                rows.forEach((row) => console.log(row));
+                console.groupEnd();
+            }} else {{
+                console.log(title);
+                rows.forEach((row) => console.log(row));
+            }}
+            console.log(
+                "%c[Music Transcriber] 计划共 " + rows.length + " 条，展开上一条查看明细",
+                "color:#2e7d32;font-weight:600"
+            );
+        }})();
+        </script>
+        """,
+        height=1,
+    )
+
+
 BASE = Path(__file__).resolve().parent
 OUT = BASE / "outputs"
 OUT.mkdir(exist_ok=True)
 
 
-def add_winget_links_to_path():
-    local = os.environ.get("LOCALAPPDATA", "")
-    if local:
-        links = Path(local) / "Microsoft" / "WinGet" / "Links"
-        if links.exists():
-            os.environ["PATH"] = str(links) + os.pathsep + os.environ.get("PATH", "")
-
-
-def find_uvx():
-    add_winget_links_to_path()
-    found = shutil.which("uvx") or shutil.which("uvx.exe")
-    if found:
-        return found
-    local = os.environ.get("LOCALAPPDATA", "")
-    candidates = [
-        Path(local) / "Microsoft" / "WinGet" / "Links" / "uvx.exe",
-        Path(local) / "Programs" / "uv" / "uvx.exe",
-    ]
-    for path in candidates:
-        if path.is_file():
-            return str(path)
-    return None
-
-
 def run_beat_this_preflight():
-    env = os.environ.copy()
-    env["PYTHONUTF8"] = "1"
-    env["PYTHONIOENCODING"] = "utf-8"
+    env = build_env(BASE)
     command = [os.sys.executable, str(BASE / "ensure_beat_this.py")]
     result = subprocess.run(
         command, cwd=str(BASE), env=env, capture_output=True,
@@ -59,25 +76,75 @@ def run_beat_this_preflight():
     return result.stdout
 
 
-def run_muscriptor(audio_path: Path, output_path: Path, model_size: str):
+def resolve_muscriptor(base: Path) -> dict:
+    """决定这一次用哪个 muscriptor 来转录。
+
+    优先级：
+      1. uv 全局缓存里已经装好的环境 —— 直接调 exe，不碰 uv、不下载、不需要
+         写缓存目录。这是正常路径。
+      2. 找不到缓存时才回退 uvx；uvx 需要写 UV_* 目录，受限上下文里会退到项
+         目内空缓存并重新下载整套 PyTorch，所以要显式告诉用户。
+
+    返回 dict，至少包含：
+        mode      "cached" 或 "uvx"
+        command   可直接执行的完整命令列表（不含音频等参数）
+        detail    给用户/控制台看的一句话说明
+        env       子进程环境变量
+    """
+    cached = find_cached_muscriptor()
+    if cached:
+        return {
+            "mode": "cached",
+            "command": [str(cached["exe"])],
+            "env": build_runtime_env(),
+            "detail": (
+                f"复用 uv 全局缓存中已安装的 muscriptor：{cached['env_dir']}"
+                f"（torch {cached['torch'] or '未知'}，"
+                f"{'CUDA 构建' if cached['cuda'] else 'CPU 构建'}），无需下载"
+            ),
+            "cached": cached,
+        }
+
     uvx = find_uvx()
     if not uvx:
-        raise RuntimeError("找不到 uvx。请检查 uv 安装及 PATH。")
+        raise RuntimeError("找不到 uvx，也没有可复用的 uv 缓存环境。请安装 uv。")
+    env = build_env(base)
+    redirects = {
+        name: env[name]
+        for name in ("UV_CACHE_DIR", "UV_TOOL_DIR", "UV_PYTHON_INSTALL_DIR")
+        if env.get(name)
+    }
+    if redirects:
+        detail = (
+            "缓存中没有可复用的 muscriptor，回退到 uvx；"
+            f"uv 目录被重定向到项目内（{', '.join(f'{k}={v}' for k, v in redirects.items())}），"
+            "首次运行需要下载约 2.6 GB 的 CUDA 版 PyTorch"
+        )
+    else:
+        detail = "缓存中没有可复用的 muscriptor，回退到 uvx（使用 uv 默认缓存）"
+    return {
+        "mode": "uvx",
+        "command": [uvx, "--torch-backend=cu128", "muscriptor"],
+        "env": env,
+        "detail": detail,
+        "cached": None,
+    }
+
+
+def run_muscriptor(audio_path: Path, output_path: Path, model_size: str, plan: dict | None = None):
+    plan = plan or resolve_muscriptor(BASE)
     preflight_log = run_beat_this_preflight()
-    env = os.environ.copy()
-    env["PYTHONUTF8"] = "1"
-    env["PYTHONIOENCODING"] = "utf-8"
     command = [
-        uvx, "--torch-backend=cu128", "muscriptor", "transcribe",
+        *plan["command"], "transcribe",
         str(audio_path), "--model", model_size, "--output", str(output_path)
     ]
     result = subprocess.run(
-        command, cwd=str(BASE), env=env, capture_output=True,
+        command, cwd=str(BASE), env=plan["env"], capture_output=True,
         text=True, encoding="utf-8", errors="replace"
     )
     log = preflight_log + "\n" + (result.stdout or "") + "\n" + (result.stderr or "")
     if result.returncode != 0:
-        raise RuntimeError(f"MuScriptor 退出码 {result.returncode}\n{log}")
+        raise RuntimeError(f"MuScriptor 退出码 {result.returncode}\n{log}{failure_hint(BASE, log)}")
     if not output_path.is_file() or output_path.stat().st_size == 0:
         raise RuntimeError(f"MuScriptor 返回成功，但没有生成 MIDI 文件。\n{log}")
     return log
@@ -93,11 +160,12 @@ def save_result_bundle(task: Path, files: list[Path]) -> Path:
 
 
 st.set_page_config(page_title="Music Transcriber", page_icon="🎼", layout="wide")
-st.title("🎼 Music Transcriber v1.2.1")
-st.caption("本地优先 · 自动扒谱 · MIDI 质量检测 · 吉他六线谱")
+st.title("🎼 Music Transcriber")
+st.caption("本地优先 · 新版独立多声部引擎 · 旧版 MuScriptor 保留 · MIDI 质量检测 · 吉他六线谱")
 
 with st.sidebar:
-    st.header("识别设置")
+    st.header("旧版 MuScriptor 识别设置")
+    st.caption("新版独立引擎的配置在第一个标签页内。下面的旧版设置仅作用于“旧版 MuScriptor”标签页。")
     model_size = st.selectbox(
         "MuScriptor 模型", ["small", "medium", "large"], index=1,
         help="RTX 3060 Laptop 6GB 建议 small 或 medium；large 显存风险较高。"
@@ -112,13 +180,48 @@ with st.sidebar:
         help="未安装 MuseScore 4 时请保持关闭；关闭后仍会输出 MIDI。"
     )
     st.caption(f"HF_ENDPOINT：{os.environ.get('HF_ENDPOINT', 'huggingface.co 默认端点')}")
+    try:
+        _startup_plan = resolve_muscriptor(BASE)
+    except Exception as _legacy_error:
+        # The independent new-engine tab must remain usable even when the
+        # legacy MuScriptor/uv environment is absent or broken.
+        _startup_plan = {
+            "mode": "unavailable",
+            "detail": f"{type(_legacy_error).__name__}: {_legacy_error}",
+        }
+        st.warning("旧版 MuScriptor 当前不可用；新版独立引擎不受影响。")
+    if _startup_plan["mode"] == "cached":
+        st.success("运行方式：复用 uv 缓存（无需下载）", icon="♻️")
+        st.caption(_startup_plan["detail"])
+    elif _startup_plan["mode"] == "unavailable":
+        st.caption(_startup_plan["detail"])
+    else:
+        st.warning("运行方式：uvx 回退（可能需要下载）", icon="⬇️")
+        st.caption(_startup_plan["detail"])
     st.info("建议先用 30～60 秒片段测试，成功后再处理完整曲目。")
 
-tab_transcribe, tab_quality, tab_guitar = st.tabs([
-    "🎧 音频转 MIDI",
+log_plan([
+    f"页面启动：{datetime.now():%Y-%m-%d %H:%M:%S}",
+    f"工作目录：{BASE}",
+    f"Python：{os.sys.version.split()[0]}（{os.sys.executable}）",
+    f"运行方式：{_startup_plan['mode']}",
+    f"说明：{_startup_plan['detail']}",
+    f"HF_ENDPOINT：{os.environ.get('HF_ENDPOINT', '默认')}",
+    "计划：新版标签页走独立多声部流水线；旧版标签页仍走 MuScriptor → beat_this 预检 → 转录 → MIDI",
+])
+
+
+tab_new, tab_transcribe, tab_quality, tab_guitar = st.tabs([
+    "✨ 新版多声部引擎（独立）",
+    "🎧 旧版 MuScriptor",
     "🔍 MIDI 自动质量检测",
     "🎸 MIDI 转吉他六线谱"
 ])
+
+with tab_new:
+    from ui_new_engine import render_new_engine_tab
+
+    render_new_engine_tab(BASE, OUT)
 
 with tab_transcribe:
     st.header("音频转 MIDI")
@@ -139,30 +242,40 @@ with tab_transcribe:
             output_dir = task / "score"
             output_dir.mkdir(parents=True, exist_ok=True)
             log_path = task / "transcription.log"
+            plan = resolve_muscriptor(BASE)
+            log_plan([
+                f"输入文件：{uploaded.name}（{uploaded.size / 1024 / 1024:.1f} MB）",
+                f"任务目录：{task}",
+                f"模型：{model_size}",
+                f"输出格式：{'sheets（需要 MuseScore 4）' if make_sheets else 'midi'}",
+                f"运行方式：{plan['mode']}",
+                f"说明：{plan['detail']}",
+                f"预检脚本：{BASE / 'ensure_beat_this.py'}",
+                f"HF_ENDPOINT：{os.environ.get('HF_ENDPOINT', '默认')}",
+                "预期：预检 beat_this 权重 → 加载模型 → 转录 → 写出 MIDI → 打包 ZIP",
+            ])
             status = st.status("正在检查模型权重并转录……", expanded=True)
             log_view = st.empty()
             try:
                 if make_sheets:
-                    uvx = find_uvx()
-                    if not uvx:
-                        raise RuntimeError("找不到 uvx。请检查 uv 安装及 PATH。")
                     preflight = run_beat_this_preflight()
-                    env = os.environ.copy()
-                    env["PYTHONUTF8"] = "1"
-                    env["PYTHONIOENCODING"] = "utf-8"
                     command = [
-                        uvx, "--torch-backend=cu128", "muscriptor", "transcribe",
+                        *plan["command"], "transcribe",
                         str(audio_path), "--model", model_size,
                         "--format", "sheets", "--output", str(output_dir)
                     ]
-                    proc = subprocess.run(command, cwd=str(BASE), env=env, capture_output=True,
+                    proc = subprocess.run(command, cwd=str(BASE), env=plan["env"], capture_output=True,
                                           text=True, encoding="utf-8", errors="replace")
                     log_text = preflight + "\n" + (proc.stdout or "") + "\n" + (proc.stderr or "")
                     if proc.returncode != 0:
-                        raise RuntimeError(f"MuScriptor 退出码 {proc.returncode}\n{log_text}")
+                        raise RuntimeError(
+                            f"MuScriptor 退出码 {proc.returncode}\n{log_text}"
+                            f"{failure_hint(BASE, log_text)}"
+                        )
                 else:
                     midi_path = output_dir / "transcription.mid"
-                    log_text = run_muscriptor(audio_path, midi_path, model_size)
+                    log_text = run_muscriptor(audio_path, midi_path, model_size, plan)
+
                 log_path.write_text(log_text, encoding="utf-8")
                 log_view.code(log_text[-12000:])
                 files = [p for p in output_dir.rglob("*") if p.is_file()]
@@ -294,4 +407,7 @@ with tab_guitar:
             st.error(f"六线谱转换失败：{exc}")
 
 st.divider()
-st.caption("v1.2.1 · 原始绝对音高，不自动移调或强制 A4=440Hz。自动扒谱结果仍建议人工听辨校对。")
+st.caption(
+    "旧版 MuScriptor 路径保留 v1.2.1；新版独立引擎在第一个标签页。"
+    "两条路径都保留原始绝对音高，不自动移调或强制 A4=440Hz，结果建议人工听辨校对。"
+)

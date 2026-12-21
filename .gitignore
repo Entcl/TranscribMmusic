@@ -3,12 +3,24 @@ __pycache__/
 outputs/
 *.pyc
 
+# uv 回退目录（受限账户下无法写入 %LOCALAPPDATA%\uv 与 %APPDATA%\uv 时使用）
+.uv-cache/
+.uv-tools/
+.uv-python/
+
+# pip / 安装临时目录
+.piptmp/
+
 # IDE / 工具本地文件
 .idea/
 .workbuddy/
 
 # 本地运行产物
 *.log
+engine_outputs/
+benchmark_outputs/
+models/*/*.part
+models/*/*.invalid
 Thumbs.db
 .DS_Store
 
@@ -16,7 +28,13 @@ Thumbs.db
 music_transcriber_v1_2_windows.zip
 sample_reference/
 
+# 大体积音频缓存与素材（data/ 整个目录不入库，只保留 .gitkeep）
+data/*
+!data/.gitkeep
+*.f32
+*.npy
+*.npz
+
 # 补丁产物与临时目录
-1/
 PATCH_MANIFEST.json
 *patch.zip

@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Stop"
 
-Write-Host "== Music Transcriber v1.1 setup ==" -ForegroundColor Cyan
+Write-Host "== Music Transcriber v2.0-alpha setup ==" -ForegroundColor Cyan
 
 # WinGet Links may not be present in the current shell immediately after installation.
 $wingetLinks = Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Links"
@@ -30,6 +30,7 @@ if (-not (Test-Path ".venv\Scripts\python.exe")) {
 $venvPython = Resolve-Path ".venv\Scripts\python.exe"
 & $venvPython -m pip install --upgrade pip
 & $venvPython -m pip install -r requirements.txt
+& $venvPython -m pip install -r requirements_transcription.txt
 
 Write-Host "检查 MuScriptor CLI 依赖环境..." -ForegroundColor Yellow
 uvx --torch-backend=cu128 muscriptor --help

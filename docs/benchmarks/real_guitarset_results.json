@@ -1,0 +1,845 @@
+{
+  "report_type": "real_guitarset_fixtures",
+  "created_at": "2026-12-21T06:25:40+08:00",
+  "engine_version": "2.0.0-alpha.1",
+  "licence": "CC BY 4.0",
+  "attribution": "GuitarSet (Xi et al., ISMIR 2018), Zenodo record 3371780, CC BY 4.0. Fixture files are unmodified members of audio_mono-mic.zip and annotation.zip.",
+  "warning": "Real acoustic guitar with official GuitarSet annotations. It is not a commercial dense-pop mix; JAMS annotations themselves and rounded pitches are imperfect.",
+  "hardware": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.13.18",
+    "cpu_count": 16,
+    "memory": {
+      "total_mb": 64926.0,
+      "available_mb": 39026.0
+    },
+    "cuda": {
+      "gpus": [
+        {
+          "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+          "memory_total_mb": 6144.0,
+          "memory_free_mb": 722.0,
+          "memory_used_mb": 5273.0,
+          "driver": "621.47"
+        }
+      ]
+    },
+    "versions": {
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "librosa": "1.1.0",
+      "soundfile": "0.14.0",
+      "onnxruntime": "1.32.0",
+      "onnxruntime-gpu": null,
+      "mido": "1.3.3",
+      "pretty_midi": "0.2.11.post0",
+      "torch": null,
+      "psutil": "7.2.2"
+    }
+  },
+  "fixtures": [
+    {
+      "fixture": {
+        "name": "guitarset_solo",
+        "title": "GuitarSet 03 · solo · real acoustic guitar",
+        "audio_path": "D:\\SOF\\TranscribMmusic\\benchmark_data\\guitarset\\03_BN3-119-G_solo_mic.wav",
+        "jams_path": "D:\\SOF\\TranscribMmusic\\benchmark_data\\guitarset\\03_BN3-119-G_solo.jams",
+        "note_count": 79,
+        "beat_count": 64,
+        "duration_s": 32.26319999999998,
+        "license": "CC BY 4.0",
+        "attribution": "GuitarSet (Xi et al., ISMIR 2018), Zenodo record 3371780, CC BY 4.0. Fixture files are unmodified members of audio_mono-mic.zip and annotation.zip.",
+        "metadata": {
+          "file_metadata": {
+            "title": "03_BN3-119-G_solo",
+            "artist": "",
+            "release": "",
+            "duration": 32.26319999999998,
+            "identifiers": {},
+            "jams_version": "0.3.1"
+          },
+          "tempo_annotations": [
+            119.0
+          ],
+          "string_voice_count": 4,
+          "note_count_per_voice": {
+            "2": 7,
+            "3": 13,
+            "4": 37,
+            "5": 22
+          },
+          "fixture_name": "guitarset_solo"
+        }
+      },
+      "real_audio": true,
+      "ground_truth_source": "GuitarSet JAMS per-string note_midi + beat_position",
+      "license": "CC BY 4.0",
+      "attribution": "GuitarSet (Xi et al., ISMIR 2018), Zenodo record 3371780, CC BY 4.0. Fixture files are unmodified members of audio_mono-mic.zip and annotation.zip.",
+      "config": {
+        "mode": "high_accuracy",
+        "polyphonic": true,
+        "source_separation": false,
+        "beat_mode": "auto",
+        "manual_bpm": null,
+        "quantization": "off",
+        "rhythm_grid": "auto",
+        "pitch_confidence_threshold": 0.5,
+        "min_note_duration_s": 0.05,
+        "voice_count": null,
+        "device": "auto",
+        "model_dir": null,
+        "download_timeout_s": 900.0,
+        "onset_snap_tolerance_s": 0.035,
+        "batch_size": 4,
+        "allow_frame_only_notes": true,
+        "max_audio_seconds": null,
+        "ensure_model": true
+      },
+      "elapsed_s": 0.947,
+      "metrics": {
+        "note_precision": 0.84706,
+        "note_recall": 0.91139,
+        "note_f1": 0.87805,
+        "matched_notes": 72,
+        "reference_notes": 79,
+        "estimated_notes": 85,
+        "onset_error_ms_mean": 19.042,
+        "onset_error_ms_median": 18.775,
+        "onset_bias_ms_mean": -16.949,
+        "offset_error_ms_mean": 58.523,
+        "offset_error_ms_median": 35.49,
+        "onset_tolerance_s": 0.05,
+        "frame_pitch_precision": 0.89029,
+        "frame_pitch_recall": 0.85279,
+        "frame_pitch_f1": 0.87114,
+        "pitch_accuracy": 0.7717,
+        "beat_precision": 0.64062,
+        "beat_recall": 0.64062,
+        "beat_f1": 0.64062,
+        "beat_matched": 41,
+        "beat_mean_abs_error_ms": 16.752,
+        "beat_tolerance_s": 0.07
+      },
+      "mismatches": {
+        "missing_examples": [
+          {
+            "pitch": 70,
+            "start": 8.734224,
+            "end": 8.885154,
+            "velocity": 80,
+            "voice": 4,
+            "confidence": 1.0,
+            "source": "guitarset_solo",
+            "onset_strength": 0.0,
+            "harmonic_role": "fundamental",
+            "voice_confidence": 1.0,
+            "flags": [
+              "reference_annotation"
+            ]
+          },
+          {
+            "pitch": 76,
+            "start": 9.184247,
+            "end": 9.602206,
+            "velocity": 80,
+            "voice": 5,
+            "confidence": 1.0,
+            "source": "guitarset_solo",
+            "onset_strength": 0.0,
+            "harmonic_role": "fundamental",
+            "voice_confidence": 1.0,
+            "flags": [
+              "reference_annotation"
+            ]
+          },
+          {
+            "pitch": 67,
+            "start": 28.23622,
+            "end": 28.526469,
+            "velocity": 80,
+            "voice": 4,
+            "confidence": 1.0,
+            "source": "guitarset_solo",
+            "onset_strength": 0.0,
+            "harmonic_role": "fundamental",
+            "voice_confidence": 1.0,
+            "flags": [
+              "reference_annotation"
+            ]
+          },
+          {
+            "pitch": 67,
+            "start": 28.529598,
+            "end": 28.790823,
+            "velocity": 80,
+            "voice": 4,
+            "confidence": 1.0,
+            "source": "guitarset_solo",
+            "onset_strength": 0.0,
+            "harmonic_role": "fundamental",
+            "voice_confidence": 1.0,
+            "flags": [
+              "reference_annotation"
+            ]
+          },
+          {
+            "pitch": 67,
+            "start": 29.482932,
+            "end": 29.726741,
+            "velocity": 80,
+            "voice": 4,
+            "confidence": 1.0,
+            "source": "guitarset_solo",
+            "onset_strength": 0.0,
+            "harmonic_role": "fundamental",
+            "voice_confidence": 1.0,
+            "flags": [
+              "reference_annotation"
+            ]
+          },
+          {
+            "pitch": 67,
+            "start": 29.732501,
+            "end": 29.9647,
+            "velocity": 80,
+            "voice": 4,
+            "confidence": 1.0,
+            "source": "guitarset_solo",
+            "onset_strength": 0.0,
+            "harmonic_role": "fundamental",
+            "voice_confidence": 1.0,
+            "flags": [
+              "reference_annotation"
+            ]
+          },
+          {
+            "pitch": 72,
+            "start": 30.731616,
+            "end": 30.981231,
+            "velocity": 80,
+            "voice": 5,
+            "confidence": 1.0,
+            "source": "guitarset_solo",
+            "onset_strength": 0.0,
+            "harmonic_role": "fundamental",
+            "voice_confidence": 1.0,
+            "flags": [
+              "reference_annotation"
+            ]
+          }
+        ],
+        "extra_or_misaligned_examples": [
+          {
+            "pitch": 55,
+            "start": 8.102243,
+            "end": 8.183513,
+            "velocity": 95,
+            "voice": 1,
+            "confidence": 0.706254,
+            "source": "basic_pitch_onnx",
+            "onset_strength": 0.851889,
+            "harmonic_role": "fundamental",
+            "voice_confidence": 0.99,
+            "flags": []
+          },
+          {
+            "pitch": 74,
+            "start": 9.166077,
+            "end": 9.270567,
+            "velocity": 107,
+            "voice": 0,
+            "confidence": 0.837239,
+            "source": "basic_pitch_onnx",
+            "onset_strength": 1.0,
+            "harmonic_role": "fundamental",
+            "voice_confidence": 0.99,
+            "flags": []
+          },
+          {
+            "pitch": 76,
+            "start": 9.287982,
+            "end": 9.555011,
+            "velocity": 105,
+            "voice": 0,
+            "confidence": 0.814273,
+            "source": "basic_pitch_onnx",
+            "onset_strength": 0.901587,
+            "harmonic_role": "fundamental",
+            "voice_confidence": 0.99,
+            "flags": []
+          },
+          {
+            "pitch": 55,
+            "start": 10.269754,
+            "end": 10.362634,
+            "velocity": 82,
+            "voice": 1,
+            "confidence": 0.566421,
+            "source": "basic_pitch_onnx",
+            "onset_strength": 0.546747,
+            "harmonic_role": "fundamental",
+            "voice_confidence": 0.99,
+            "flags": []
+          },
+          {
+            "pitch": 55,
+            "start": 12.353775,
+            "end": 12.423435,
+            "velocity": 91,
+            "voice": 1,
+            "confidence": 0.659317,
+            "source": "basic_pitch_onnx",
+            "onset_strength": 0.826888,
+            "harmonic_role": "fundamental",
+            "voice_confidence": 0.99,
+            "flags": []
+          },
+          {
+            "pitch": 74,
+            "start": 15.39483,
+            "end": 15.48771,
+            "velocity": 92,
+            "voice": 0,
+            "confidence": 0.675883,
+            "source": "basic_pitch_onnx",
+            "onset_strength": 0.660905,
+            "harmonic_role": "fundamental",
+            "voice_confidence": 0.860634,
+            "flags": []
+          },
+          {
+            "pitch": 55,
+            "start": 19.914349,
+            "end": 20.030449,
+            "velocity": 100,
+            "voice": 1,
+            "confidence": 0.762299,
+            "source": "basic_pitch_onnx",
+            "onset_strength": 0.854701,
+            "harmonic_role": "fundamental",
+            "voice_confidence": 0.935449,
+            "flags": []
+          },
+          {
+            "pitch": 69,
+            "start": 21.674085,
+            "end": 21.871455,
+            "velocity": 102,
+            "voice": 1,
+            "confidence": 0.781905,
+            "source": "basic_pitch_onnx",
+            "onset_strength": 0.848073,
+            "harmonic_role": "fundamental",
+            "voice_confidence": 0.621561,
+            "flags": []
+          }
+        ]
+      },
+      "note_count": 85,
+      "reference_note_count": 79,
+      "model": {
+        "backend": "basic_pitch_onnx",
+        "version": "0.4.0"
+      },
+      "warnings": [],
+      "gpu_memory": {
+        "before": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        },
+        "after": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        }
+      },
+      "files": {
+        "notes_raw_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\real\\runs\\guitarset_solo\\notes_raw.json",
+        "notes_raw_csv": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\real\\runs\\guitarset_solo\\notes_raw.csv",
+        "raw_midi": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\real\\runs\\guitarset_solo\\raw.mid",
+        "beats_csv": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\real\\runs\\guitarset_solo\\beats.csv",
+        "diagnostics_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\real\\runs\\guitarset_solo\\diagnostics.json",
+        "result_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\real\\runs\\guitarset_solo\\result.json"
+      },
+      "stage_timings": [
+        {
+          "stage": "audio_load",
+          "duration_s": 0.0249
+        },
+        {
+          "stage": "preprocess",
+          "duration_s": 0.022
+        },
+        {
+          "stage": "separation",
+          "duration_s": 0.0
+        },
+        {
+          "stage": "model",
+          "duration_s": 0.0397
+        },
+        {
+          "stage": "pitch",
+          "duration_s": 0.3976
+        },
+        {
+          "stage": "note_decode",
+          "duration_s": 0.0225
+        },
+        {
+          "stage": "onset",
+          "duration_s": 0.0832
+        },
+        {
+          "stage": "beat",
+          "duration_s": 0.0754
+        },
+        {
+          "stage": "fusion",
+          "duration_s": 0.0072
+        },
+        {
+          "stage": "voice",
+          "duration_s": 0.0784
+        },
+        {
+          "stage": "quantization",
+          "duration_s": 0.0
+        },
+        {
+          "stage": "export",
+          "duration_s": 0.0236
+        },
+        {
+          "stage": "midi_validation",
+          "duration_s": 0.0031
+        }
+      ]
+    },
+    {
+      "fixture": {
+        "name": "guitarset_comp",
+        "title": "GuitarSet 03 · comping · real chordal guitar",
+        "audio_path": "D:\\SOF\\TranscribMmusic\\benchmark_data\\guitarset\\03_BN3-119-G_comp_mic.wav",
+        "jams_path": "D:\\SOF\\TranscribMmusic\\benchmark_data\\guitarset\\03_BN3-119-G_comp.jams",
+        "note_count": 199,
+        "beat_count": 64,
+        "duration_s": 32.26319999999998,
+        "license": "CC BY 4.0",
+        "attribution": "GuitarSet (Xi et al., ISMIR 2018), Zenodo record 3371780, CC BY 4.0. Fixture files are unmodified members of audio_mono-mic.zip and annotation.zip.",
+        "metadata": {
+          "file_metadata": {
+            "title": "03_BN3-119-G_comp",
+            "artist": "",
+            "release": "",
+            "duration": 32.26319999999998,
+            "identifiers": {},
+            "jams_version": "0.3.1"
+          },
+          "tempo_annotations": [
+            119.0
+          ],
+          "string_voice_count": 5,
+          "note_count_per_voice": {
+            "0": 19,
+            "1": 37,
+            "2": 48,
+            "3": 47,
+            "4": 48
+          },
+          "fixture_name": "guitarset_comp"
+        }
+      },
+      "real_audio": true,
+      "ground_truth_source": "GuitarSet JAMS per-string note_midi + beat_position",
+      "license": "CC BY 4.0",
+      "attribution": "GuitarSet (Xi et al., ISMIR 2018), Zenodo record 3371780, CC BY 4.0. Fixture files are unmodified members of audio_mono-mic.zip and annotation.zip.",
+      "config": {
+        "mode": "high_accuracy",
+        "polyphonic": true,
+        "source_separation": false,
+        "beat_mode": "auto",
+        "manual_bpm": null,
+        "quantization": "off",
+        "rhythm_grid": "auto",
+        "pitch_confidence_threshold": 0.5,
+        "min_note_duration_s": 0.05,
+        "voice_count": null,
+        "device": "auto",
+        "model_dir": null,
+        "download_timeout_s": 900.0,
+        "onset_snap_tolerance_s": 0.035,
+        "batch_size": 4,
+        "allow_frame_only_notes": true,
+        "max_audio_seconds": null,
+        "ensure_model": true
+      },
+      "elapsed_s": 0.998,
+      "metrics": {
+        "note_precision": 0.90541,
+        "note_recall": 0.67337,
+        "note_f1": 0.77233,
+        "matched_notes": 134,
+        "reference_notes": 199,
+        "estimated_notes": 148,
+        "onset_error_ms_mean": 17.813,
+        "onset_error_ms_median": 18.232,
+        "onset_bias_ms_mean": -16.149,
+        "offset_error_ms_mean": 92.093,
+        "offset_error_ms_median": 78.9,
+        "onset_tolerance_s": 0.05,
+        "frame_pitch_precision": 0.89742,
+        "frame_pitch_recall": 0.52978,
+        "frame_pitch_f1": 0.66625,
+        "pitch_accuracy": 0.49953,
+        "beat_precision": 0.625,
+        "beat_recall": 0.46875,
+        "beat_f1": 0.53571,
+        "beat_matched": 30,
+        "beat_mean_abs_error_ms": 14.648,
+        "beat_tolerance_s": 0.07
+      },
+      "mismatches": {
+        "missing_examples": [
+          {
+            "pitch": 62,
+            "start": 0.008827,
+            "end": 0.281662,
+            "velocity": 80,
+            "voice": 4,
+            "confidence": 1.0,
+            "source": "guitarset_comp",
+            "onset_strength": 0.0,
+            "harmonic_role": "fundamental",
+            "voice_confidence": 1.0,
+            "flags": [
+              "reference_annotation"
+            ]
+          },
+          {
+            "pitch": 59,
+            "start": 0.011503,
+            "end": 0.255312,
+            "velocity": 80,
+            "voice": 3,
+            "confidence": 1.0,
+            "source": "guitarset_comp",
+            "onset_strength": 0.0,
+            "harmonic_role": "fundamental",
+            "voice_confidence": 1.0,
+            "flags": [
+              "reference_annotation"
+            ]
+          },
+          {
+            "pitch": 43,
+            "start": 0.012229,
+            "end": 0.250233,
+            "velocity": 80,
+            "voice": 0,
+            "confidence": 1.0,
+            "source": "guitarset_comp",
+            "onset_strength": 0.0,
+            "harmonic_role": "fundamental",
+            "voice_confidence": 1.0,
+            "flags": [
+              "reference_annotation"
+            ]
+          },
+          {
+            "pitch": 62,
+            "start": 0.483771,
+            "end": 0.80885,
+            "velocity": 80,
+            "voice": 4,
+            "confidence": 1.0,
+            "source": "guitarset_comp",
+            "onset_strength": 0.0,
+            "harmonic_role": "fundamental",
+            "voice_confidence": 1.0,
+            "flags": [
+              "reference_annotation"
+            ]
+          },
+          {
+            "pitch": 62,
+            "start": 1.257285,
+            "end": 1.5069,
+            "velocity": 80,
+            "voice": 4,
+            "confidence": 1.0,
+            "source": "guitarset_comp",
+            "onset_strength": 0.0,
+            "harmonic_role": "fundamental",
+            "voice_confidence": 1.0,
+            "flags": [
+              "reference_annotation"
+            ]
+          },
+          {
+            "pitch": 64,
+            "start": 2.51656,
+            "end": 2.795199,
+            "velocity": 80,
+            "voice": 4,
+            "confidence": 1.0,
+            "source": "guitarset_comp",
+            "onset_strength": 0.0,
+            "harmonic_role": "fundamental",
+            "voice_confidence": 1.0,
+            "flags": [
+              "reference_annotation"
+            ]
+          },
+          {
+            "pitch": 64,
+            "start": 3.283771,
+            "end": 3.56241,
+            "velocity": 80,
+            "voice": 4,
+            "confidence": 1.0,
+            "source": "guitarset_comp",
+            "onset_strength": 0.0,
+            "harmonic_role": "fundamental",
+            "voice_confidence": 1.0,
+            "flags": [
+              "reference_annotation"
+            ]
+          },
+          {
+            "pitch": 52,
+            "start": 3.843226,
+            "end": 3.970936,
+            "velocity": 80,
+            "voice": 1,
+            "confidence": 1.0,
+            "source": "guitarset_comp",
+            "onset_strength": 0.0,
+            "harmonic_role": "fundamental",
+            "voice_confidence": 1.0,
+            "flags": [
+              "reference_annotation"
+            ]
+          }
+        ],
+        "extra_or_misaligned_examples": [
+          {
+            "pitch": 43,
+            "start": 0.06966,
+            "end": 0.16254,
+            "velocity": 85,
+            "voice": 1,
+            "confidence": 0.594012,
+            "source": "basic_pitch_onnx",
+            "onset_strength": 0.623559,
+            "harmonic_role": "fundamental",
+            "voice_confidence": 0.99,
+            "flags": []
+          },
+          {
+            "pitch": 55,
+            "start": 4.075102,
+            "end": 4.133152,
+            "velocity": 86,
+            "voice": 1,
+            "confidence": 0.609421,
+            "source": "basic_pitch_onnx",
+            "onset_strength": 0.718013,
+            "harmonic_role": "fundamental",
+            "voice_confidence": 0.567525,
+            "flags": []
+          },
+          {
+            "pitch": 55,
+            "start": 4.533696,
+            "end": 4.603356,
+            "velocity": 89,
+            "voice": 1,
+            "confidence": 0.643058,
+            "source": "basic_pitch_onnx",
+            "onset_strength": 1.0,
+            "harmonic_role": "fundamental",
+            "voice_confidence": 0.454733,
+            "flags": [
+              "voice_ambiguous"
+            ]
+          },
+          {
+            "pitch": 55,
+            "start": 5.276136,
+            "end": 5.334186,
+            "velocity": 88,
+            "voice": 2,
+            "confidence": 0.627583,
+            "source": "basic_pitch_onnx",
+            "onset_strength": 0.95594,
+            "harmonic_role": "fundamental",
+            "voice_confidence": 0.99,
+            "flags": []
+          },
+          {
+            "pitch": 55,
+            "start": 10.118419,
+            "end": 10.176469,
+            "velocity": 87,
+            "voice": 1,
+            "confidence": 0.614146,
+            "source": "basic_pitch_onnx",
+            "onset_strength": 0.708009,
+            "harmonic_role": "possible_overtone_kept",
+            "voice_confidence": 0.5,
+            "flags": [
+              "possible_overtone_kept",
+              "voice_ambiguous"
+            ]
+          },
+          {
+            "pitch": 43,
+            "start": 10.666211,
+            "end": 10.782311,
+            "velocity": 88,
+            "voice": 2,
+            "confidence": 0.635743,
+            "source": "basic_pitch_onnx",
+            "onset_strength": 0.677243,
+            "harmonic_role": "fundamental",
+            "voice_confidence": 0.842773,
+            "flags": []
+          },
+          {
+            "pitch": 45,
+            "start": 11.653828,
+            "end": 11.793147,
+            "velocity": 94,
+            "voice": 2,
+            "confidence": 0.699537,
+            "source": "basic_pitch_onnx",
+            "onset_strength": 0.797037,
+            "harmonic_role": "fundamental",
+            "voice_confidence": 0.693013,
+            "flags": []
+          },
+          {
+            "pitch": 45,
+            "start": 13.680902,
+            "end": 13.738952,
+            "velocity": 89,
+            "voice": 2,
+            "confidence": 0.641406,
+            "source": "basic_pitch_onnx",
+            "onset_strength": 0.77378,
+            "harmonic_role": "fundamental",
+            "voice_confidence": 0.672061,
+            "flags": []
+          }
+        ]
+      },
+      "note_count": 148,
+      "reference_note_count": 199,
+      "model": {
+        "backend": "basic_pitch_onnx",
+        "version": "0.4.0"
+      },
+      "warnings": [],
+      "gpu_memory": {
+        "before": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        },
+        "after": {
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+              "memory_total_mb": 6144.0,
+              "memory_free_mb": 722.0,
+              "memory_used_mb": 5273.0,
+              "driver": "621.47"
+            }
+          ]
+        }
+      },
+      "files": {
+        "notes_raw_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\real\\runs\\guitarset_comp\\notes_raw.json",
+        "notes_raw_csv": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\real\\runs\\guitarset_comp\\notes_raw.csv",
+        "raw_midi": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\real\\runs\\guitarset_comp\\raw.mid",
+        "beats_csv": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\real\\runs\\guitarset_comp\\beats.csv",
+        "diagnostics_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\real\\runs\\guitarset_comp\\diagnostics.json",
+        "result_json": "D:\\SOF\\TranscribMmusic\\outputs\\benchmark_final\\real\\runs\\guitarset_comp\\result.json"
+      },
+      "stage_timings": [
+        {
+          "stage": "audio_load",
+          "duration_s": 0.0256
+        },
+        {
+          "stage": "preprocess",
+          "duration_s": 0.0182
+        },
+        {
+          "stage": "separation",
+          "duration_s": 0.0
+        },
+        {
+          "stage": "model",
+          "duration_s": 0.0345
+        },
+        {
+          "stage": "pitch",
+          "duration_s": 0.4034
+        },
+        {
+          "stage": "note_decode",
+          "duration_s": 0.0352
+        },
+        {
+          "stage": "onset",
+          "duration_s": 0.0812
+        },
+        {
+          "stage": "beat",
+          "duration_s": 0.0749
+        },
+        {
+          "stage": "fusion",
+          "duration_s": 0.0175
+        },
+        {
+          "stage": "voice",
+          "duration_s": 0.0859
+        },
+        {
+          "stage": "quantization",
+          "duration_s": 0.0
+        },
+        {
+          "stage": "export",
+          "duration_s": 0.0331
+        },
+        {
+          "stage": "midi_validation",
+          "duration_s": 0.0048
+        }
+      ]
+    }
+  ]
+}

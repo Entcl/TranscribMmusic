@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 chcp 65001 >nul
-title Music Transcriber v1.2 - One Click Launcher
+title Music Transcriber v2.0-alpha - One Click Launcher
 
 set "PROJECT_DIR=D:\SOF\TranscribMmusic"
 cd /d "%PROJECT_DIR%" 2>nul
@@ -54,22 +54,28 @@ if errorlevel 1 (
   if errorlevel 1 goto :failed
 )
 
+"%VENV_PY%" -c "import scipy, soundfile, onnxruntime, mido, psutil, pandas" >nul 2>nul
+if errorlevel 1 (
+  echo [INFO] Installing independent transcription engine dependencies...
+  "%VENV_PY%" -m pip install -r "%PROJECT_DIR%\requirements_transcription.txt"
+  if errorlevel 1 goto :failed
+)
+
 where uvx >nul 2>nul
 if errorlevel 1 (
   if exist "%LOCALAPPDATA%\Microsoft\WinGet\Links\uvx.exe" (
     set "PATH=%LOCALAPPDATA%\Microsoft\WinGet\Links;%PATH%"
   ) else (
-    echo [ERROR] uvx was not found. Install uv with:
+    echo [WARN] uvx was not found. The new independent engine still works;
+    echo [WARN] the legacy MuScriptor tab needs uv installed:
     echo winget install --id=astral-sh.uv -e
-    pause
-    exit /b 1
   )
 )
 
 echo.
 echo [OK] Reusing Python environment: %VENV_PY%
 echo [OK] Project folder: %PROJECT_DIR%
-echo [OK] Starting Music Transcriber v1.2...
+echo [OK] Starting Music Transcriber with the independent multi-voice engine...
 echo.
 "%VENV_PY%" -m streamlit run "%PROJECT_DIR%\app.py"
 if errorlevel 1 goto :failed
