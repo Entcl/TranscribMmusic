@@ -515,6 +515,9 @@ class TranscriptionEngine:
                     "energy_times": analysis.times,
                     "onset_analysis": onsets,
                     "pitch_onset_activations": analysis.onset_activations,
+                    # Read-only model evidence retained for offline miss diagnostics.
+                    # It is in-memory only and is not serialised to result.json.
+                    "pitch_note_activations": analysis.note_activations,
                     "pitch_times": analysis.times,
                 }
                 details.update(
