@@ -11,6 +11,7 @@ These are copied directly from the local final run of
 | 误识别清理回归 (`off/light/medium`，11 合成 + 2 真实夹具) | [report](cleanup_regression_report.md) | [light](cleanup_light_regression.json) · [medium](cleanup_medium_regression.json) |
 | 钢琴专项回归（合成 10 类 + 真实 MAESTRO/ASAP 3 段，分组统计、不混算） | [report](piano_regression_report.md) | [合成](piano_synthetic_results.json) · [真实](piano_real_results.json) |
 | 清理 A/B 示例（现有 256 s 钢琴音频，原始 637 / light 636 / medium 633 音符，含被过滤音符与局部试听清单） | —（见 [transcription_engine.md](../transcription_engine.md) §1.7） | [A/B JSON](cleanup_ab_piano_256s_example.json) |
+| 第四阶段第二项首步：真实钢琴短音/内声部局部证据优化（完整三模式基线对比、分层 Recall、误检/漏检案例与失败消融；仅真实组） | [report](piano_stage4_task2_optimization_report.md) | [JSON](piano_stage4_task2_optimization.json) |
 
 Conventions:
 
@@ -37,6 +38,12 @@ Conventions:
   reasons are portable evidence.
 - Synthetic cases are additive harmonic mixtures with exact generated labels.
   They verify behaviour/regressions and are not evidence for commercial music.
+- The Stage 4 Task 2 optimization report uses the same three real piano fixtures
+  and the unchanged official 50 ms matching rule. It compares the latest
+  `main` baseline with one short-local-evidence decoder step, keeps
+  off/light/medium cleanup semantics unchanged, and records the rejected
+  re-attack-guard experiment separately. Its JSON embeds the baseline and
+  optimized snapshots, matched pairs, extra notes and cases for audit.
 - The real fixtures are official GuitarSet acoustic guitar recordings with
   human JAMS annotations (solo: 79 notes; comp: 199 notes). The comp session is
   real chordal polyphony, not a dense multi-instrument commercial mix.

@@ -287,6 +287,11 @@ def find_overtone_suspects(
         for lower_index, lower in enumerate(notes):
             if lower_index == candidate_index:
                 continue
+            if "short_local_evidence" in lower.flags:
+                # A tentative short-note recovery must not be used as the
+                # sole harmonic explanation for deleting a stronger note.
+                # It may still be filtered itself as an overtone candidate.
+                continue
             semitones = candidate.pitch - lower.pitch
             if semitones <= 0:
                 continue

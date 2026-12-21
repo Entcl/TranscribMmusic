@@ -44,6 +44,15 @@ Basic Pitch ONNX（高精度）/ 内置 CQT 谐波 KL-NMF（快速）、独立�
 [第三阶段验证报告](docs/third_stage_validation.md)。`ab` 默认拒绝覆盖已有输出，
 确认复用同一目录时需显式添加 `--overwrite`。
 
+**第四阶段第二项首步（只做短音与和弦内声部优化）**：在保持全局阈值、模型、起音/
+节拍、CleanupMode 与官方匹配规则不变的前提下，为已有的高 onset 短片段增加局部帧
+证据辅助。三段真实钢琴的 off Recall 0.40580→0.42822、F1 0.55261→0.57488，
+Precision 0.92333→0.92111；off/light/medium 均无原有匹配丢失。短音 Recall
+0.36548→0.38947、内声部 0.26197→0.28059、密集复调 0.28396→0.30337。
+完整三模式对比、消融、误检与剩余漏检分析见
+[任务二优化报告](docs/benchmarks/piano_stage4_task2_optimization_report.md) 和
+[机器可读结果](docs/benchmarks/piano_stage4_task2_optimization.json)。
+
 > 已测真实数据只有两段 GuitarSet 木吉他（solo/comp），不是商业多乐器混音；
 > 合成标注基准很高，但真实 comp 的音符 F1 为 0.772、Beat F1 为 0.536。
 > 没有旧版基线对比，不声称“比旧版更准”；自动结果仍需人工校对。
