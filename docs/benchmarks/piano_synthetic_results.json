@@ -1,11 +1,11 @@
 {
   "report_type": "piano_synthetic_regression",
   "data_kind": "synthetic",
-  "created_at": "2026-12-21T22:43:24+08:00",
+  "created_at": "2026-12-21T23:23:03+08:00",
   "engine_version": "2.0.0-alpha.1",
   "platform": "Windows-11-10.0.26300-SP0",
   "license": "Generated locally in this repository; no external audio or labels.",
-  "warning": "These ten cases are deterministic additive piano-like synthetic mixtures with exact generated labels and standard MIDI annotation files. They test regression and cleanup safety; they are not real recordings and are never averaged with the real piano group.",
+  "warning": "These 10 cases are deterministic additive piano-like synthetic mixtures with exact generated labels and standard MIDI annotation files. They test regression and cleanup safety; they are not real recordings and are never averaged with the real piano group.",
   "metric_definition": "Note Precision/Recall/F1: exact MIDI pitch and absolute onset error <= 50 ms, one-to-one maximum matching; offsets are measured separately on matched pairs. Beat F1: one-to-one match within +/-70 ms against the prepared beat reference.",
   "categories_required": {
     "single_melody": "单音旋律",
@@ -305,8 +305,8 @@
         "backend": "basic_pitch_onnx",
         "basic_pitch_onnx_model_id": "basic_pitch_icassp2022_onnx"
       },
-      "elapsed_s": 1.523,
-      "engine_elapsed_s": 1.4382,
+      "elapsed_s": 1.261,
+      "engine_elapsed_s": 1.1855,
       "reference": {
         "descriptors": {
           "note_count": 12,
@@ -321,6 +321,7 @@
           "duration_ms_max": 540.0,
           "max_polyphony": 1,
           "fast_onset_interval_count_le_80ms": 0,
+          "distinct_onset_count": 12,
           "simultaneous_onset_groups_ge3": 0,
           "pedal_event_count": 0,
           "beat_count": 13,
@@ -838,7 +839,9 @@
         }
       },
       "invariants": {
+        "raw_midi_sha256_before": "939a4ba0dcd4d7c63cc3f4b878f138115986971f7aee0718723849b1dbff66fa",
         "raw_midi_sha256": "939a4ba0dcd4d7c63cc3f4b878f138115986971f7aee0718723849b1dbff66fa",
+        "raw_midi_unchanged_by_cleanup_evidence": true,
         "raw_notes_unchanged_by_cleanup_evidence": true,
         "beat_grid_single_run_reused_for_all_modes": true,
         "surviving_notes_exact_raw_subset_all_modes": true,
@@ -849,18 +852,18 @@
         "extra_or_misaligned_examples": []
       },
       "warnings": [],
-      "annotation_midi": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\annotations\\single_melody.mid",
+      "annotation_midi": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\annotations\\single_melody.mid",
       "files": {
-        "notes_raw_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\single_melody\\notes_raw.json",
-        "notes_raw_csv": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\single_melody\\notes_raw.csv",
-        "raw_midi": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\single_melody\\raw.mid",
-        "beats_csv": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\single_melody\\beats.csv",
-        "notes_cleaned_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\single_melody\\notes_cleaned.json",
-        "notes_cleaned_csv": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\single_melody\\notes_cleaned.csv",
-        "cleanup_report_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\single_melody\\cleanup_report.json",
-        "cleaned_midi": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\single_melody\\cleaned.mid",
-        "diagnostics_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\single_melody\\diagnostics.json",
-        "result_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\single_melody\\result.json"
+        "notes_raw_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\single_melody\\notes_raw.json",
+        "notes_raw_csv": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\single_melody\\notes_raw.csv",
+        "raw_midi": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\single_melody\\raw.mid",
+        "beats_csv": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\single_melody\\beats.csv",
+        "notes_cleaned_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\single_melody\\notes_cleaned.json",
+        "notes_cleaned_csv": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\single_melody\\notes_cleaned.csv",
+        "cleanup_report_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\single_melody\\cleanup_report.json",
+        "cleaned_midi": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\single_melody\\cleaned.mid",
+        "diagnostics_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\single_melody\\diagnostics.json",
+        "result_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\single_melody\\result.json"
       }
     },
     {
@@ -899,8 +902,8 @@
         "backend": "basic_pitch_onnx",
         "basic_pitch_onnx_model_id": "basic_pitch_icassp2022_onnx"
       },
-      "elapsed_s": 0.582,
-      "engine_elapsed_s": 0.4886,
+      "elapsed_s": 0.453,
+      "engine_elapsed_s": 0.3765,
       "reference": {
         "descriptors": {
           "note_count": 30,
@@ -914,7 +917,8 @@
           "duration_ms_median": 1075.0,
           "duration_ms_max": 1075.0,
           "max_polyphony": 5,
-          "fast_onset_interval_count_le_80ms": 22,
+          "fast_onset_interval_count_le_80ms": 0,
+          "distinct_onset_count": 8,
           "simultaneous_onset_groups_ge3": 8,
           "pedal_event_count": 0,
           "beat_count": 17,
@@ -1472,7 +1476,9 @@
         }
       },
       "invariants": {
+        "raw_midi_sha256_before": "b0fb459d0e3b7d074d12a8078c101f35d8c87c10b01e1199fee95ec5aadd2d7c",
         "raw_midi_sha256": "b0fb459d0e3b7d074d12a8078c101f35d8c87c10b01e1199fee95ec5aadd2d7c",
+        "raw_midi_unchanged_by_cleanup_evidence": true,
         "raw_notes_unchanged_by_cleanup_evidence": true,
         "beat_grid_single_run_reused_for_all_modes": true,
         "surviving_notes_exact_raw_subset_all_modes": true,
@@ -1483,18 +1489,18 @@
         "extra_or_misaligned_examples": []
       },
       "warnings": [],
-      "annotation_midi": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\annotations\\block_chords.mid",
+      "annotation_midi": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\annotations\\block_chords.mid",
       "files": {
-        "notes_raw_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\block_chords\\notes_raw.json",
-        "notes_raw_csv": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\block_chords\\notes_raw.csv",
-        "raw_midi": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\block_chords\\raw.mid",
-        "beats_csv": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\block_chords\\beats.csv",
-        "notes_cleaned_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\block_chords\\notes_cleaned.json",
-        "notes_cleaned_csv": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\block_chords\\notes_cleaned.csv",
-        "cleanup_report_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\block_chords\\cleanup_report.json",
-        "cleaned_midi": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\block_chords\\cleaned.mid",
-        "diagnostics_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\block_chords\\diagnostics.json",
-        "result_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\block_chords\\result.json"
+        "notes_raw_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\block_chords\\notes_raw.json",
+        "notes_raw_csv": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\block_chords\\notes_raw.csv",
+        "raw_midi": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\block_chords\\raw.mid",
+        "beats_csv": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\block_chords\\beats.csv",
+        "notes_cleaned_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\block_chords\\notes_cleaned.json",
+        "notes_cleaned_csv": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\block_chords\\notes_cleaned.csv",
+        "cleanup_report_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\block_chords\\cleanup_report.json",
+        "cleaned_midi": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\block_chords\\cleaned.mid",
+        "diagnostics_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\block_chords\\diagnostics.json",
+        "result_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\block_chords\\result.json"
       }
     },
     {
@@ -1533,8 +1539,8 @@
         "backend": "basic_pitch_onnx",
         "basic_pitch_onnx_model_id": "basic_pitch_icassp2022_onnx"
       },
-      "elapsed_s": 0.538,
-      "engine_elapsed_s": 0.4489,
+      "elapsed_s": 0.437,
+      "engine_elapsed_s": 0.3609,
       "reference": {
         "descriptors": {
           "note_count": 32,
@@ -1549,6 +1555,7 @@
           "duration_ms_max": 235.71,
           "max_polyphony": 1,
           "fast_onset_interval_count_le_80ms": 0,
+          "distinct_onset_count": 32,
           "simultaneous_onset_groups_ge3": 0,
           "pedal_event_count": 0,
           "beat_count": 17,
@@ -2066,7 +2073,9 @@
         }
       },
       "invariants": {
+        "raw_midi_sha256_before": "9b92c9be552f9d99aaa0478120d2217d1d25b3a43a426c12bbc35fbb2f285173",
         "raw_midi_sha256": "9b92c9be552f9d99aaa0478120d2217d1d25b3a43a426c12bbc35fbb2f285173",
+        "raw_midi_unchanged_by_cleanup_evidence": true,
         "raw_notes_unchanged_by_cleanup_evidence": true,
         "beat_grid_single_run_reused_for_all_modes": true,
         "surviving_notes_exact_raw_subset_all_modes": true,
@@ -2077,18 +2086,18 @@
         "extra_or_misaligned_examples": []
       },
       "warnings": [],
-      "annotation_midi": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\annotations\\arpeggios.mid",
+      "annotation_midi": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\annotations\\arpeggios.mid",
       "files": {
-        "notes_raw_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\arpeggios\\notes_raw.json",
-        "notes_raw_csv": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\arpeggios\\notes_raw.csv",
-        "raw_midi": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\arpeggios\\raw.mid",
-        "beats_csv": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\arpeggios\\beats.csv",
-        "notes_cleaned_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\arpeggios\\notes_cleaned.json",
-        "notes_cleaned_csv": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\arpeggios\\notes_cleaned.csv",
-        "cleanup_report_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\arpeggios\\cleanup_report.json",
-        "cleaned_midi": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\arpeggios\\cleaned.mid",
-        "diagnostics_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\arpeggios\\diagnostics.json",
-        "result_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\arpeggios\\result.json"
+        "notes_raw_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\arpeggios\\notes_raw.json",
+        "notes_raw_csv": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\arpeggios\\notes_raw.csv",
+        "raw_midi": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\arpeggios\\raw.mid",
+        "beats_csv": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\arpeggios\\beats.csv",
+        "notes_cleaned_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\arpeggios\\notes_cleaned.json",
+        "notes_cleaned_csv": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\arpeggios\\notes_cleaned.csv",
+        "cleanup_report_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\arpeggios\\cleanup_report.json",
+        "cleaned_midi": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\arpeggios\\cleaned.mid",
+        "diagnostics_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\arpeggios\\diagnostics.json",
+        "result_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\arpeggios\\result.json"
       }
     },
     {
@@ -2127,8 +2136,8 @@
         "backend": "basic_pitch_onnx",
         "basic_pitch_onnx_model_id": "basic_pitch_icassp2022_onnx"
       },
-      "elapsed_s": 0.538,
-      "engine_elapsed_s": 0.4331,
+      "elapsed_s": 0.446,
+      "engine_elapsed_s": 0.3626,
       "reference": {
         "descriptors": {
           "note_count": 54,
@@ -2142,7 +2151,8 @@
           "duration_ms_median": 580.0,
           "duration_ms_max": 1120.0,
           "max_polyphony": 6,
-          "fast_onset_interval_count_le_80ms": 30,
+          "fast_onset_interval_count_le_80ms": 0,
+          "distinct_onset_count": 24,
           "simultaneous_onset_groups_ge3": 6,
           "pedal_event_count": 0,
           "beat_count": 14,
@@ -2880,7 +2890,9 @@
         }
       },
       "invariants": {
+        "raw_midi_sha256_before": "1899728a39d00464f4fbe95e9f8ec51a6d96c53c236db45c631b0ad95d39b18f",
         "raw_midi_sha256": "1899728a39d00464f4fbe95e9f8ec51a6d96c53c236db45c631b0ad95d39b18f",
+        "raw_midi_unchanged_by_cleanup_evidence": true,
         "raw_notes_unchanged_by_cleanup_evidence": true,
         "beat_grid_single_run_reused_for_all_modes": true,
         "surviving_notes_exact_raw_subset_all_modes": true,
@@ -2968,18 +2980,18 @@
         ]
       },
       "warnings": [],
-      "annotation_midi": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\annotations\\dense_polyphony.mid",
+      "annotation_midi": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\annotations\\dense_polyphony.mid",
       "files": {
-        "notes_raw_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\dense_polyphony\\notes_raw.json",
-        "notes_raw_csv": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\dense_polyphony\\notes_raw.csv",
-        "raw_midi": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\dense_polyphony\\raw.mid",
-        "beats_csv": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\dense_polyphony\\beats.csv",
-        "notes_cleaned_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\dense_polyphony\\notes_cleaned.json",
-        "notes_cleaned_csv": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\dense_polyphony\\notes_cleaned.csv",
-        "cleanup_report_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\dense_polyphony\\cleanup_report.json",
-        "cleaned_midi": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\dense_polyphony\\cleaned.mid",
-        "diagnostics_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\dense_polyphony\\diagnostics.json",
-        "result_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\dense_polyphony\\result.json"
+        "notes_raw_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\dense_polyphony\\notes_raw.json",
+        "notes_raw_csv": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\dense_polyphony\\notes_raw.csv",
+        "raw_midi": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\dense_polyphony\\raw.mid",
+        "beats_csv": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\dense_polyphony\\beats.csv",
+        "notes_cleaned_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\dense_polyphony\\notes_cleaned.json",
+        "notes_cleaned_csv": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\dense_polyphony\\notes_cleaned.csv",
+        "cleanup_report_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\dense_polyphony\\cleanup_report.json",
+        "cleaned_midi": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\dense_polyphony\\cleaned.mid",
+        "diagnostics_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\dense_polyphony\\diagnostics.json",
+        "result_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\dense_polyphony\\result.json"
       }
     },
     {
@@ -3018,8 +3030,8 @@
         "backend": "basic_pitch_onnx",
         "basic_pitch_onnx_model_id": "basic_pitch_icassp2022_onnx"
       },
-      "elapsed_s": 0.54,
-      "engine_elapsed_s": 0.4303,
+      "elapsed_s": 0.432,
+      "engine_elapsed_s": 0.3481,
       "reference": {
         "descriptors": {
           "note_count": 12,
@@ -3034,6 +3046,7 @@
           "duration_ms_max": 586.67,
           "max_polyphony": 1,
           "fast_onset_interval_count_le_80ms": 0,
+          "distinct_onset_count": 12,
           "simultaneous_onset_groups_ge3": 0,
           "pedal_event_count": 0,
           "beat_count": 13,
@@ -3552,7 +3565,9 @@
         }
       },
       "invariants": {
+        "raw_midi_sha256_before": "ec124606d3daf657546776360e6ee867a5785354f820691f6ae5258f75dd55a0",
         "raw_midi_sha256": "ec124606d3daf657546776360e6ee867a5785354f820691f6ae5258f75dd55a0",
+        "raw_midi_unchanged_by_cleanup_evidence": true,
         "raw_notes_unchanged_by_cleanup_evidence": true,
         "beat_grid_single_run_reused_for_all_modes": true,
         "surviving_notes_exact_raw_subset_all_modes": true,
@@ -3563,18 +3578,18 @@
         "extra_or_misaligned_examples": []
       },
       "warnings": [],
-      "annotation_midi": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\annotations\\soft_notes.mid",
+      "annotation_midi": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\annotations\\soft_notes.mid",
       "files": {
-        "notes_raw_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\soft_notes\\notes_raw.json",
-        "notes_raw_csv": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\soft_notes\\notes_raw.csv",
-        "raw_midi": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\soft_notes\\raw.mid",
-        "beats_csv": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\soft_notes\\beats.csv",
-        "notes_cleaned_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\soft_notes\\notes_cleaned.json",
-        "notes_cleaned_csv": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\soft_notes\\notes_cleaned.csv",
-        "cleanup_report_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\soft_notes\\cleanup_report.json",
-        "cleaned_midi": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\soft_notes\\cleaned.mid",
-        "diagnostics_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\soft_notes\\diagnostics.json",
-        "result_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\soft_notes\\result.json"
+        "notes_raw_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\soft_notes\\notes_raw.json",
+        "notes_raw_csv": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\soft_notes\\notes_raw.csv",
+        "raw_midi": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\soft_notes\\raw.mid",
+        "beats_csv": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\soft_notes\\beats.csv",
+        "notes_cleaned_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\soft_notes\\notes_cleaned.json",
+        "notes_cleaned_csv": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\soft_notes\\notes_cleaned.csv",
+        "cleanup_report_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\soft_notes\\cleanup_report.json",
+        "cleaned_midi": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\soft_notes\\cleaned.mid",
+        "diagnostics_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\soft_notes\\diagnostics.json",
+        "result_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\soft_notes\\result.json"
       }
     },
     {
@@ -3613,8 +3628,8 @@
         "backend": "basic_pitch_onnx",
         "basic_pitch_onnx_model_id": "basic_pitch_icassp2022_onnx"
       },
-      "elapsed_s": 0.487,
-      "engine_elapsed_s": 0.3887,
+      "elapsed_s": 0.476,
+      "engine_elapsed_s": 0.389,
       "reference": {
         "descriptors": {
           "note_count": 22,
@@ -3629,6 +3644,7 @@
           "duration_ms_max": 600.0,
           "max_polyphony": 1,
           "fast_onset_interval_count_le_80ms": 14,
+          "distinct_onset_count": 22,
           "simultaneous_onset_groups_ge3": 0,
           "pedal_event_count": 0,
           "beat_count": 11,
@@ -4162,7 +4178,9 @@
         }
       },
       "invariants": {
+        "raw_midi_sha256_before": "8e3ebec39113e0fbcbe0aff5373d7cf24aba2f13b9257a861a1ba6d321766615",
         "raw_midi_sha256": "8e3ebec39113e0fbcbe0aff5373d7cf24aba2f13b9257a861a1ba6d321766615",
+        "raw_midi_unchanged_by_cleanup_evidence": true,
         "raw_notes_unchanged_by_cleanup_evidence": true,
         "beat_grid_single_run_reused_for_all_modes": true,
         "surviving_notes_exact_raw_subset_all_modes": true,
@@ -4173,18 +4191,18 @@
         "extra_or_misaligned_examples": []
       },
       "warnings": [],
-      "annotation_midi": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\annotations\\fast_ornaments.mid",
+      "annotation_midi": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\annotations\\fast_ornaments.mid",
       "files": {
-        "notes_raw_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\fast_ornaments\\notes_raw.json",
-        "notes_raw_csv": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\fast_ornaments\\notes_raw.csv",
-        "raw_midi": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\fast_ornaments\\raw.mid",
-        "beats_csv": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\fast_ornaments\\beats.csv",
-        "notes_cleaned_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\fast_ornaments\\notes_cleaned.json",
-        "notes_cleaned_csv": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\fast_ornaments\\notes_cleaned.csv",
-        "cleanup_report_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\fast_ornaments\\cleanup_report.json",
-        "cleaned_midi": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\fast_ornaments\\cleaned.mid",
-        "diagnostics_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\fast_ornaments\\diagnostics.json",
-        "result_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\fast_ornaments\\result.json"
+        "notes_raw_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\fast_ornaments\\notes_raw.json",
+        "notes_raw_csv": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\fast_ornaments\\notes_raw.csv",
+        "raw_midi": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\fast_ornaments\\raw.mid",
+        "beats_csv": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\fast_ornaments\\beats.csv",
+        "notes_cleaned_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\fast_ornaments\\notes_cleaned.json",
+        "notes_cleaned_csv": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\fast_ornaments\\notes_cleaned.csv",
+        "cleanup_report_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\fast_ornaments\\cleanup_report.json",
+        "cleaned_midi": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\fast_ornaments\\cleaned.mid",
+        "diagnostics_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\fast_ornaments\\diagnostics.json",
+        "result_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\fast_ornaments\\result.json"
       }
     },
     {
@@ -4223,8 +4241,8 @@
         "backend": "basic_pitch_onnx",
         "basic_pitch_onnx_model_id": "basic_pitch_icassp2022_onnx"
       },
-      "elapsed_s": 0.507,
-      "engine_elapsed_s": 0.3942,
+      "elapsed_s": 0.396,
+      "engine_elapsed_s": 0.3039,
       "reference": {
         "descriptors": {
           "note_count": 32,
@@ -4238,7 +4256,8 @@
           "duration_ms_median": 220.0,
           "duration_ms_max": 220.0,
           "max_polyphony": 4,
-          "fast_onset_interval_count_le_80ms": 24,
+          "fast_onset_interval_count_le_80ms": 0,
+          "distinct_onset_count": 8,
           "simultaneous_onset_groups_ge3": 8,
           "pedal_event_count": 8,
           "beat_count": 9,
@@ -4895,7 +4914,9 @@
         }
       },
       "invariants": {
+        "raw_midi_sha256_before": "b9acab905e13692745851c2f5d05affe3693a0a058c54d5f4f56325aee1101d3",
         "raw_midi_sha256": "b9acab905e13692745851c2f5d05affe3693a0a058c54d5f4f56325aee1101d3",
+        "raw_midi_unchanged_by_cleanup_evidence": true,
         "raw_notes_unchanged_by_cleanup_evidence": true,
         "beat_grid_single_run_reused_for_all_modes": true,
         "surviving_notes_exact_raw_subset_all_modes": true,
@@ -5014,18 +5035,18 @@
         ]
       },
       "warnings": [],
-      "annotation_midi": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\annotations\\sustain_pedal.mid",
+      "annotation_midi": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\annotations\\sustain_pedal.mid",
       "files": {
-        "notes_raw_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\sustain_pedal\\notes_raw.json",
-        "notes_raw_csv": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\sustain_pedal\\notes_raw.csv",
-        "raw_midi": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\sustain_pedal\\raw.mid",
-        "beats_csv": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\sustain_pedal\\beats.csv",
-        "notes_cleaned_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\sustain_pedal\\notes_cleaned.json",
-        "notes_cleaned_csv": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\sustain_pedal\\notes_cleaned.csv",
-        "cleanup_report_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\sustain_pedal\\cleanup_report.json",
-        "cleaned_midi": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\sustain_pedal\\cleaned.mid",
-        "diagnostics_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\sustain_pedal\\diagnostics.json",
-        "result_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\sustain_pedal\\result.json"
+        "notes_raw_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\sustain_pedal\\notes_raw.json",
+        "notes_raw_csv": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\sustain_pedal\\notes_raw.csv",
+        "raw_midi": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\sustain_pedal\\raw.mid",
+        "beats_csv": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\sustain_pedal\\beats.csv",
+        "notes_cleaned_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\sustain_pedal\\notes_cleaned.json",
+        "notes_cleaned_csv": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\sustain_pedal\\notes_cleaned.csv",
+        "cleanup_report_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\sustain_pedal\\cleanup_report.json",
+        "cleaned_midi": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\sustain_pedal\\cleaned.mid",
+        "diagnostics_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\sustain_pedal\\diagnostics.json",
+        "result_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\sustain_pedal\\result.json"
       }
     },
     {
@@ -5064,8 +5085,8 @@
         "backend": "basic_pitch_onnx",
         "basic_pitch_onnx_model_id": "basic_pitch_icassp2022_onnx"
       },
-      "elapsed_s": 0.45,
-      "engine_elapsed_s": 0.3566,
+      "elapsed_s": 0.371,
+      "engine_elapsed_s": 0.2883,
       "reference": {
         "descriptors": {
           "note_count": 15,
@@ -5079,7 +5100,8 @@
           "duration_ms_median": 412.5,
           "duration_ms_max": 4800.0,
           "max_polyphony": 5,
-          "fast_onset_interval_count_le_80ms": 3,
+          "fast_onset_interval_count_le_80ms": 1,
+          "distinct_onset_count": 13,
           "simultaneous_onset_groups_ge3": 1,
           "pedal_event_count": 0,
           "beat_count": 9,
@@ -5637,7 +5659,9 @@
         }
       },
       "invariants": {
+        "raw_midi_sha256_before": "dcaf04a93c2bbc17eddd27ffd05b3a156450b3b0969a1212b6f725d8da98c94c",
         "raw_midi_sha256": "dcaf04a93c2bbc17eddd27ffd05b3a156450b3b0969a1212b6f725d8da98c94c",
+        "raw_midi_unchanged_by_cleanup_evidence": true,
         "raw_notes_unchanged_by_cleanup_evidence": true,
         "beat_grid_single_run_reused_for_all_modes": true,
         "surviving_notes_exact_raw_subset_all_modes": true,
@@ -5648,18 +5672,18 @@
         "extra_or_misaligned_examples": []
       },
       "warnings": [],
-      "annotation_midi": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\annotations\\long_overlap.mid",
+      "annotation_midi": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\annotations\\long_overlap.mid",
       "files": {
-        "notes_raw_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\long_overlap\\notes_raw.json",
-        "notes_raw_csv": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\long_overlap\\notes_raw.csv",
-        "raw_midi": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\long_overlap\\raw.mid",
-        "beats_csv": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\long_overlap\\beats.csv",
-        "notes_cleaned_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\long_overlap\\notes_cleaned.json",
-        "notes_cleaned_csv": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\long_overlap\\notes_cleaned.csv",
-        "cleanup_report_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\long_overlap\\cleanup_report.json",
-        "cleaned_midi": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\long_overlap\\cleaned.mid",
-        "diagnostics_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\long_overlap\\diagnostics.json",
-        "result_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\long_overlap\\result.json"
+        "notes_raw_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\long_overlap\\notes_raw.json",
+        "notes_raw_csv": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\long_overlap\\notes_raw.csv",
+        "raw_midi": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\long_overlap\\raw.mid",
+        "beats_csv": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\long_overlap\\beats.csv",
+        "notes_cleaned_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\long_overlap\\notes_cleaned.json",
+        "notes_cleaned_csv": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\long_overlap\\notes_cleaned.csv",
+        "cleanup_report_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\long_overlap\\cleanup_report.json",
+        "cleaned_midi": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\long_overlap\\cleaned.mid",
+        "diagnostics_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\long_overlap\\diagnostics.json",
+        "result_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\long_overlap\\result.json"
       }
     },
     {
@@ -5698,8 +5722,8 @@
         "backend": "basic_pitch_onnx",
         "basic_pitch_onnx_model_id": "basic_pitch_icassp2022_onnx"
       },
-      "elapsed_s": 0.534,
-      "engine_elapsed_s": 0.4342,
+      "elapsed_s": 0.418,
+      "engine_elapsed_s": 0.3304,
       "reference": {
         "descriptors": {
           "note_count": 14,
@@ -5714,6 +5738,7 @@
           "duration_ms_max": 510.0,
           "max_polyphony": 1,
           "fast_onset_interval_count_le_80ms": 0,
+          "distinct_onset_count": 14,
           "simultaneous_onset_groups_ge3": 0,
           "pedal_event_count": 0,
           "beat_count": 15,
@@ -6232,7 +6257,9 @@
         }
       },
       "invariants": {
+        "raw_midi_sha256_before": "8fce6481d8edba24e75997de05b9d47feacb5e5ee7a8ff712fbe878aa12fa9a5",
         "raw_midi_sha256": "8fce6481d8edba24e75997de05b9d47feacb5e5ee7a8ff712fbe878aa12fa9a5",
+        "raw_midi_unchanged_by_cleanup_evidence": true,
         "raw_notes_unchanged_by_cleanup_evidence": true,
         "beat_grid_single_run_reused_for_all_modes": true,
         "surviving_notes_exact_raw_subset_all_modes": true,
@@ -6243,18 +6270,18 @@
         "extra_or_misaligned_examples": []
       },
       "warnings": [],
-      "annotation_midi": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\annotations\\dynamics.mid",
+      "annotation_midi": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\annotations\\dynamics.mid",
       "files": {
-        "notes_raw_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\dynamics\\notes_raw.json",
-        "notes_raw_csv": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\dynamics\\notes_raw.csv",
-        "raw_midi": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\dynamics\\raw.mid",
-        "beats_csv": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\dynamics\\beats.csv",
-        "notes_cleaned_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\dynamics\\notes_cleaned.json",
-        "notes_cleaned_csv": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\dynamics\\notes_cleaned.csv",
-        "cleanup_report_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\dynamics\\cleanup_report.json",
-        "cleaned_midi": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\dynamics\\cleaned.mid",
-        "diagnostics_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\dynamics\\diagnostics.json",
-        "result_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\dynamics\\result.json"
+        "notes_raw_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\dynamics\\notes_raw.json",
+        "notes_raw_csv": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\dynamics\\notes_raw.csv",
+        "raw_midi": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\dynamics\\raw.mid",
+        "beats_csv": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\dynamics\\beats.csv",
+        "notes_cleaned_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\dynamics\\notes_cleaned.json",
+        "notes_cleaned_csv": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\dynamics\\notes_cleaned.csv",
+        "cleanup_report_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\dynamics\\cleanup_report.json",
+        "cleaned_midi": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\dynamics\\cleaned.mid",
+        "diagnostics_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\dynamics\\diagnostics.json",
+        "result_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\dynamics\\result.json"
       }
     },
     {
@@ -6293,8 +6320,8 @@
         "backend": "basic_pitch_onnx",
         "basic_pitch_onnx_model_id": "basic_pitch_icassp2022_onnx"
       },
-      "elapsed_s": 0.535,
-      "engine_elapsed_s": 0.4347,
+      "elapsed_s": 0.424,
+      "engine_elapsed_s": 0.3359,
       "reference": {
         "descriptors": {
           "note_count": 23,
@@ -6309,6 +6336,7 @@
           "duration_ms_max": 488.0,
           "max_polyphony": 2,
           "fast_onset_interval_count_le_80ms": 0,
+          "distinct_onset_count": 23,
           "simultaneous_onset_groups_ge3": 0,
           "pedal_event_count": 0,
           "beat_count": 16,
@@ -6837,7 +6865,9 @@
         }
       },
       "invariants": {
+        "raw_midi_sha256_before": "8070dd48bbe87fd5bd5964802b67f7de8d4f5c53f84444655ce6e9d05745d14f",
         "raw_midi_sha256": "8070dd48bbe87fd5bd5964802b67f7de8d4f5c53f84444655ce6e9d05745d14f",
+        "raw_midi_unchanged_by_cleanup_evidence": true,
         "raw_notes_unchanged_by_cleanup_evidence": true,
         "beat_grid_single_run_reused_for_all_modes": true,
         "surviving_notes_exact_raw_subset_all_modes": true,
@@ -6848,18 +6878,18 @@
         "extra_or_misaligned_examples": []
       },
       "warnings": [],
-      "annotation_midi": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\annotations\\irregular_rhythm.mid",
+      "annotation_midi": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\annotations\\irregular_rhythm.mid",
       "files": {
-        "notes_raw_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\irregular_rhythm\\notes_raw.json",
-        "notes_raw_csv": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\irregular_rhythm\\notes_raw.csv",
-        "raw_midi": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\irregular_rhythm\\raw.mid",
-        "beats_csv": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\irregular_rhythm\\beats.csv",
-        "notes_cleaned_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\irregular_rhythm\\notes_cleaned.json",
-        "notes_cleaned_csv": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\irregular_rhythm\\notes_cleaned.csv",
-        "cleanup_report_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\irregular_rhythm\\cleanup_report.json",
-        "cleaned_midi": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\irregular_rhythm\\cleaned.mid",
-        "diagnostics_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\irregular_rhythm\\diagnostics.json",
-        "result_json": "D:\\SOF\\TranscribMmusic\\outputs\\piano_regression_final\\runs\\irregular_rhythm\\result.json"
+        "notes_raw_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\irregular_rhythm\\notes_raw.json",
+        "notes_raw_csv": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\irregular_rhythm\\notes_raw.csv",
+        "raw_midi": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\irregular_rhythm\\raw.mid",
+        "beats_csv": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\irregular_rhythm\\beats.csv",
+        "notes_cleaned_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\irregular_rhythm\\notes_cleaned.json",
+        "notes_cleaned_csv": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\irregular_rhythm\\notes_cleaned.csv",
+        "cleanup_report_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\irregular_rhythm\\cleanup_report.json",
+        "cleaned_midi": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\irregular_rhythm\\cleaned.mid",
+        "diagnostics_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\irregular_rhythm\\diagnostics.json",
+        "result_json": "D:\\SOF\\TranscribMmusic\\outputs\\third_stage_validation_piano\\runs\\irregular_rhythm\\result.json"
       }
     }
   ]

@@ -246,6 +246,7 @@ def _run_ab(args: argparse.Namespace) -> int:
             config=config,
             output_dir=args.output_dir,
             progress=_ProgressPrinter(quiet=args.quiet),
+            overwrite=bool(args.overwrite),
         )
     except Exception as exc:
         print(f"A/B 对比失败: {type(exc).__name__}: {exc}", file=sys.stderr)
@@ -378,6 +379,11 @@ def build_parser() -> argparse.ArgumentParser:
         "ab", help="同一音源生成 原始/off、light、medium 三种清理结果并输出 A/B 对照"
     )
     _add_transcribe_options(ab)
+    ab.add_argument(
+        "--overwrite",
+        action="store_true",
+        help="明确允许覆盖同一输出目录中已有的 base/ 与 ab/ 生成物",
+    )
     ab.set_defaults(handler=_run_ab)
 
     piano = subparsers.add_parser(

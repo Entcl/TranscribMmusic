@@ -343,6 +343,44 @@ def test_cli_ab_writes_three_variants_and_rendered_auditions_without_touching_ra
     report = json.loads((ab_dir / "ab_report.json").read_text(encoding="utf-8"))
     assert report["report_type"] == "cleanup_ab_comparison"
     assert set(report["modes"]) == {"off", "light", "medium"}
+    assert report["raw_equals_off"] is True
+    assert all(report["safety"].values())
     for mode in ("off", "light", "medium"):
         stats = report["modes"][mode]["stats"]
         assert {"note_count", "voice_count", "pitch_range", "duration_s", "duration_histogram"} <= set(stats)
+
+    report_digest = digest(ab_dir / "ab_report.json")
+    refused = _run_cli(
+        project_root,
+        "ab",
+        str(audio_path),
+        "--mode",
+        "fast",
+        "--threshold",
+        "0.2",
+        "--output-dir",
+        str(out),
+        "--quiet",
+    )
+    assert refused.returncode != 0
+    assert "FileExistsError" in refused.stderr
+    assert digest(ab_dir / "ab_report.json") == report_digest
+    assert digest(base_raw) == digest(ab_dir / "raw_off.mid")
+
+    allowed = _run_cli(
+        project_root,
+        "ab",
+        str(audio_path),
+        "--mode",
+        "fast",
+        "--threshold",
+        "0.2",
+        "--output-dir",
+        str(out),
+        "--overwrite",
+        "--quiet",
+    )
+    assert allowed.returncode == 0, allowed.stderr
+    assert json.loads((ab_dir / "ab_report.json").read_text(encoding="utf-8"))[
+        "raw_equals_off"
+    ] is True

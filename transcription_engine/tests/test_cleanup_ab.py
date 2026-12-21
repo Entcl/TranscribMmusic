@@ -2,14 +2,17 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 
 import numpy as np
 import pytest
 import soundfile as sf
 
+import transcription_engine.ab_compare as ab_compare
 from transcription_engine import CleanupMode, RecognitionMode, TranscriptionConfig
 from transcription_engine.ab_compare import (
+    build_comparison,
     compute_cleanup_variants,
     extract_filtered_clips,
     generate_cleanup_ab,
@@ -19,6 +22,7 @@ from transcription_engine.ab_compare import (
     summarize_notes,
     write_variant_midis,
 )
+from transcription_engine.errors import AudioLoadError
 from transcription_engine.midi_io import read_midi_file
 from transcription_engine.models import NoteEvent
 from transcription_engine.pipeline import run_pipeline
@@ -306,3 +310,115 @@ def test_write_variant_midis_requires_original_raw_and_protects_targets(tmp_path
     with pytest.raises(ValueError, match="protected original MIDI"):
         write_variant_midis(_Protected(), {}, tmp_path, overwrite=True)  # type: ignore[arg-type]
     assert raw.read_bytes() == b"original-do-not-touch"
+
+
+def test_generate_cleanup_ab_refuses_report_only_overwrite(tmp_path):
+    source, result = _make_fast_result(tmp_path)
+    out = tmp_path / "report_only"
+    out.mkdir()
+    report = out / "ab_report.json"
+    report.write_text("SENTINEL: do not replace", encoding="utf-8")
+    with pytest.raises(FileExistsError, match="ab_report.json"):
+        generate_cleanup_ab(
+            result,
+            output_dir=out,
+            source_audio_path=source,
+            render_audio=False,
+            extract_clips=False,
+            overwrite=False,
+        )
+    assert report.read_text(encoding="utf-8") == "SENTINEL: do not replace"
+    assert not (out / "raw_off.mid").exists()
+
+
+def test_write_variant_midis_refuses_a_hard_link_to_the_original(tmp_path):
+    original = tmp_path / "original.mid"
+    original.write_bytes(b"original-midi-must-survive")
+    out = tmp_path / "out"
+    out.mkdir()
+    os.link(original, out / "raw_off.mid")
+
+    class _HardLinked:
+        files = {"raw_midi": str(original)}
+        beat_grid = None
+
+    with pytest.raises(ValueError, match="hard-linked original MIDI"):
+        write_variant_midis(_HardLinked(), {}, out, overwrite=True)  # type: ignore[arg-type]
+    assert original.read_bytes() == b"original-midi-must-survive"
+
+
+def test_build_comparison_safety_flags_are_measured_and_gate_generation(
+    tmp_path, monkeypatch
+):
+    source, result = _make_fast_result(tmp_path)
+    variants = compute_cleanup_variants(result)
+    good = build_comparison(result, variants)
+    assert good["raw_equals_off"] is True
+    assert all(good["safety"].values())
+
+    broken_off = {
+        mode: {
+            "notes": list(variants[mode]["notes"]),
+            "report": variants[mode]["report"],
+            "beat_grid": variants[mode].get("beat_grid"),
+        }
+        for mode in ("off", "light", "medium")
+    }
+    broken_off["off"]["notes"] = []
+    report = build_comparison(result, broken_off)
+    assert report["raw_equals_off"] is False
+    assert report["safety"]["raw_equals_off"] is False
+    assert report["safety"]["surviving_notes_are_exact_raw_subset"] is False
+
+    duplicated = {
+        mode: {
+            "notes": list(variants[mode]["notes"]),
+            "report": variants[mode]["report"],
+            "beat_grid": variants[mode].get("beat_grid"),
+        }
+        for mode in ("off", "light", "medium")
+    }
+    duplicated["light"]["notes"] = [
+        *variants["off"]["notes"],
+        variants["off"]["notes"][0],  # same core fields twice: multiset check must fail
+    ]
+    duplicate_report = build_comparison(result, duplicated)
+    assert duplicate_report["safety"]["surviving_notes_are_exact_raw_subset"] is False
+
+    monkeypatch.setattr(
+        ab_compare, "compute_cleanup_variants", lambda _result: broken_off
+    )
+    out = tmp_path / "failed_safety"
+    with pytest.raises(ValueError, match="safety validation failed"):
+        generate_cleanup_ab(result, output_dir=out, source_audio_path=source)
+    assert not (out / "raw_off.mid").exists()
+    assert not (out / "ab_report.json").exists()
+
+
+def test_generate_cleanup_ab_validates_clip_source_before_writing(tmp_path):
+    source, result = _make_fast_result(tmp_path)
+    out = tmp_path / "source_retry"
+    with pytest.raises(AudioLoadError, match="音频文件不存在"):
+        generate_cleanup_ab(
+            result,
+            output_dir=out,
+            source_audio_path=tmp_path / "missing.wav",
+            render_audio=False,
+            extract_clips=True,
+        )
+    assert not (out / "raw_off.mid").exists()
+    assert not (out / "rendered").exists()
+    assert not (out / "ab_report.json").exists()
+
+    # The same no-overwrite directory can be retried once the source is valid.
+    bundle = generate_cleanup_ab(
+        result,
+        output_dir=out,
+        source_audio_path=source,
+        render_audio=False,
+        extract_clips=True,
+    )
+    assert Path(bundle["report_path"]).is_file()
+    assert (out / "raw_off.mid").read_bytes() == Path(
+        result.files["raw_midi"]
+    ).read_bytes()

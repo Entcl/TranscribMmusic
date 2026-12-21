@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import copy
 import json
+import shutil
 
 import mido
 import numpy as np
@@ -16,6 +18,7 @@ from transcription_engine.piano_suite import (
     build_piano_suite,
     load_real_piano_fixture,
     reference_descriptors,
+    render_piano_markdown,
     run_piano_regression,
     write_ground_truth_midi,
     write_ground_truth_midi_with_labels,
@@ -47,6 +50,9 @@ def test_piano_synthetic_suite_covers_all_required_categories():
     chord_desc = reference_descriptors(chords.notes, chords.beat_times)
     assert chord_desc["max_polyphony"] >= 4
     assert chord_desc["simultaneous_onset_groups_ge3"] >= 6
+    # Simultaneous chord notes are one onset, not a sequence of fast onsets.
+    assert chord_desc["fast_onset_interval_count_le_80ms"] == 0
+    assert chord_desc["simultaneous_onset_groups_ge3"] == 8
     arpeggio = by_name["arpeggios"]
     # Arpeggio notes sound one after another, with a clear ascending/descending contour.
     assert reference_descriptors(arpeggio.notes, arpeggio.beat_times)["max_polyphony"] == 1
@@ -67,6 +73,9 @@ def test_piano_synthetic_suite_covers_all_required_categories():
     assert ornaments.metadata["ornament_note_count"] == len(flagged)
     assert all(0.05 <= note.duration <= 0.08 for note in flagged)
     assert any(note.duration >= 0.2 for note in ornaments.notes)
+    ornament_desc = reference_descriptors(ornaments.notes, ornaments.beat_times)
+    assert ornament_desc["fast_onset_interval_count_le_80ms"] >= 10
+    assert ornament_desc["simultaneous_onset_groups_ge3"] == 0
 
     pedal = by_name["sustain_pedal"]
     assert len(pedal.pedal_events) == 8
@@ -159,8 +168,10 @@ def test_real_piano_fixtures_are_labelled_real_recordings_with_separate_provenan
         "maestro_chopin_etude_op10_no2": (1391, 193),
         "maestro_schubert_moment_musical_no3": (1034, 155),
     }
+    splits = set()
     for name in names:
         fixture = load_real_piano_fixture(name)
+        splits.add(fixture.metadata["maestro_split"])
         note_count, beat_count = expected_counts[name]
         assert len(fixture.notes) == note_count
         assert len(fixture.beat_times) == beat_count
@@ -171,6 +182,8 @@ def test_real_piano_fixtures_are_labelled_real_recordings_with_separate_provenan
         assert fixture.metadata["midi_unresolved_note_ons"] == 0
         assert fixture.metadata["maestro_split"] in {"train", "validation", "test"}
         assert fixture.metadata["original_audio_sha256"] and fixture.metadata["midi_sha256"]
+        assert fixture.metadata["audio_sha256_verified"] is True
+        assert fixture.metadata["midi_sha256_verified"] is True
         info = sf.info(fixture.audio_path)
         assert info.samplerate == 22050 and info.channels == 1 and info.subtype == "PCM_16"
         assert info.duration == pytest.approx(fixture.duration_s, abs=0.01)
@@ -186,6 +199,8 @@ def test_real_piano_fixtures_are_labelled_real_recordings_with_separate_provenan
         assert descriptors["simultaneous_onset_groups_ge3"] >= 10
         # Real fixtures are never marked as synthetic ground truth.
         assert not hasattr(fixture, "config_overrides")
+    # The bundled set is a regression fixture, not an independent held-out split.
+    assert splits == {"train", "validation"}
 
 
 def test_unknown_real_piano_fixture_raises_instead_of_empty_report(tmp_path):
@@ -193,6 +208,76 @@ def test_unknown_real_piano_fixture_raises_instead_of_empty_report(tmp_path):
         run_piano_regression(tmp_path / "real", suite="real", fixture_names=["no-such-fixture"])
     with pytest.raises(ValueError, match="Unknown piano synthetic"):
         run_piano_regression(tmp_path / "syn", suite="synthetic", case_names=["no-such-case"])
+
+
+def test_real_piano_fixture_content_hash_is_verified(project_root, tmp_path):
+    source = project_root / "benchmark_data" / "piano" / "real"
+    manifest = json.loads((source / "manifest.json").read_text(encoding="utf-8"))
+    row = next(
+        item
+        for item in manifest["fixtures"]
+        if item["name"] == "maestro_liszt_transcendental_etude_no1"
+    )
+    root = tmp_path / "real"
+    root.mkdir()
+    shutil.copyfile(source / row["audio_file"], root / row["audio_file"])
+    shutil.copyfile(source / row["midi_file"], root / row["midi_file"])
+    (root / "manifest.json").write_text(
+        json.dumps({"fixtures": [row]}), encoding="utf-8"
+    )
+    fixture = load_real_piano_fixture(row["name"], root=root)
+    assert fixture.metadata["audio_sha256_verified"] is True
+    assert fixture.metadata["midi_sha256_verified"] is True
+
+    midi_path = root / row["midi_file"]
+    data = bytearray(midi_path.read_bytes())
+    data[-1] ^= 1
+    midi_path.write_bytes(data)
+    with pytest.raises(ValueError, match="MIDI SHA256 mismatch"):
+        load_real_piano_fixture(row["name"], root=root)
+
+    (root / row["midi_file"]).unlink()
+    assert available_real_piano_fixtures(root) == []
+
+
+def test_piano_synthetic_empty_selection_raises_clear_error(tmp_path):
+    with pytest.raises(ValueError, match="No synthetic piano cases selected"):
+        run_piano_regression(tmp_path / "empty", suite="synthetic", case_names=[])
+
+
+def test_piano_markdown_reports_actual_config_instead_of_hardcoded_defaults(
+    project_root,
+):
+    saved = json.loads(
+        (project_root / "docs" / "benchmarks" / "piano_synthetic_results.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    group = copy.deepcopy(saved)
+    group["case_count"] = 2
+    group["cases"] = group["cases"][:2]
+    for case in group["cases"]:
+        case["config"].update(
+            mode="fast",
+            pitch_confidence_threshold=0.7,
+            min_note_duration_s=0.03,
+            quantization="off",
+            cleanup_mode="medium",
+            device="cpu",
+        )
+    report = {
+        "created_at": saved["created_at"],
+        "engine_version": saved["engine_version"],
+        "platform": saved["platform"],
+        "synthetic": group,
+        "real": None,
+    }
+    markdown = render_piano_markdown(report)
+    assert "合成钢琴测试集（2 类" in markdown
+    assert "识别模式=快速（内置 CQT 谐波 KL-NMF）" in markdown
+    assert "音高阈值=0.7" in markdown
+    assert "最短音符=30 ms" in markdown
+    assert "默认阈值 0.50" not in markdown
 
 
 @pytest.mark.benchmark
@@ -230,6 +315,13 @@ def test_piano_synthetic_regression_gate_and_cleanup_safety(tmp_path):
         assert metrics["note_f1"] >= 0.85
         assert case["invariants"]["raw_notes_unchanged_by_cleanup_evidence"] is True
         assert case["invariants"]["surviving_notes_exact_raw_subset_all_modes"] is True
+        assert case["invariants"]["raw_equals_off"] is True
+        assert case["invariants"]["raw_midi_unchanged_by_cleanup_evidence"] is True
+        assert case["invariants"]["beat_grid_single_run_reused_for_all_modes"] is True
+        assert (
+            case["invariants"]["raw_midi_sha256_before"]
+            == case["invariants"]["raw_midi_sha256"]
+        )
     for mode in ("light", "medium"):
         totals = group["summary"]["cleanup_safety_totals"][mode]
         assert totals["removed_true_matched_total"] == 0
@@ -294,6 +386,9 @@ def test_real_piano_regression_gate_and_cleanup_safety(tmp_path):
         assert case["reference"]["descriptors"]["pedal_event_count"] > 0
         assert case["invariants"]["raw_notes_unchanged_by_cleanup_evidence"] is True
         assert case["invariants"]["surviving_notes_exact_raw_subset_all_modes"] is True
+        assert case["invariants"]["raw_equals_off"] is True
+        assert case["invariants"]["raw_midi_unchanged_by_cleanup_evidence"] is True
+        assert case["invariants"]["beat_grid_single_run_reused_for_all_modes"] is True
     light = group["summary"]["cleanup_safety_totals"]["light"]
     medium = group["summary"]["cleanup_safety_totals"]["medium"]
     # Regression gate around the measured baseline (reported as a known limitation):
@@ -320,3 +415,6 @@ def test_real_piano_regression_gate_and_cleanup_safety(tmp_path):
     assert (tmp_path / "piano_real" / "piano_results.json").is_file()
     markdown = (tmp_path / "piano_real" / "piano_report.md").read_text(encoding="utf-8")
     assert "真实钢琴录音测试" in markdown and "MAESTRO" in markdown and "ASAP" in markdown
+    assert "不是独立的 held-out test split" in markdown
+    assert "train 1 段、validation 2 段" in markdown
+    assert "识别模式=高精度（Basic Pitch ONNX）" in markdown
