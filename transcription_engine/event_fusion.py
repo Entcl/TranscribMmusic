@@ -125,7 +125,15 @@ def _same_pitch_cleanup(
                 # same-pitch continuation only when its own fundamental does
                 # not show a fresh energy jump; a real re-attack is kept.
                 frame_only = "frame_only" in note.flags
-                if frame_only or (energy_ok and not has_energy_rise(previous, note)):
+                previous_short_local = (
+                    "short_local_evidence" in previous.flags
+                    and not frame_only
+                )
+                if frame_only or (
+                    energy_ok
+                    and not has_energy_rise(previous, note)
+                    and not previous_short_local
+                ):
                     flags = tuple(dict.fromkeys((*previous.flags, *note.flags, "continuation_merged")))
                     cleaned[-1] = previous.copy_with(
                         end=max(previous.end, note.end),

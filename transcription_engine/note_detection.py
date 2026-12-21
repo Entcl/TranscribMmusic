@@ -17,6 +17,11 @@ from .errors import NoteDetectionError
 from .models import MIDI_HIGH, MIDI_LOW, MIDI_PITCH_COUNT, NoteEvent
 
 
+_SHORT_LOCAL_RESCUE_FRAME_RATIO = 0.75
+_SHORT_LOCAL_RESCUE_MAX_DURATION_S = 0.15
+_SHORT_LOCAL_RESCUE_CONFIDENCE_MARGIN = 0.10
+
+
 def _threshold_velocity(confidence: float) -> int:
     return int(np.clip(round(30.0 + 92.0 * float(confidence)), 1, 127))
 
@@ -126,23 +131,58 @@ def decode_note_events(
                 # active frame as note start when the activation is delayed.
                 local = frame_col[peak : min(len(frame_col), peak + 4)]
                 active_local = np.flatnonzero(local >= threshold)
+                local_rescue = False
                 if len(active_local):
                     start = peak + int(active_local[0])
                 else:
-                    start = peak
-                    if float(np.max(local)) < threshold * 0.75:
+                    rescue_threshold = (
+                        threshold * _SHORT_LOCAL_RESCUE_FRAME_RATIO
+                    )
+                    if (
+                        float(np.max(local)) < rescue_threshold
+                        or float(onset_col[peak]) < threshold
+                    ):
                         continue
+                    rescue_active = np.flatnonzero(local >= rescue_threshold)
+                    if not len(rescue_active):
+                        continue
+                    start = peak + int(rescue_active[0])
+                    local_rescue = True
                 if start >= len(frame_col) - 1:
                     continue
                 next_peak = peaks[peak_index + 1] if peak_index + 1 < len(peaks) else len(frame_col)
-                end = _segment_end(frame_col, start, threshold, max_gap_frames)
+                end = _segment_end(
+                    frame_col,
+                    start,
+                    threshold * _SHORT_LOCAL_RESCUE_FRAME_RATIO
+                    if local_rescue
+                    else threshold,
+                    max_gap_frames,
+                )
                 end = min(end, next_peak)
                 if end - start < min_frames:
                     continue
+                if local_rescue:
+                    max_rescue_frames = max(
+                        min_frames,
+                        int(
+                            np.ceil(
+                                _SHORT_LOCAL_RESCUE_MAX_DURATION_S * fps
+                            )
+                        ),
+                    )
+                    if end - start > max_rescue_frames or used[start]:
+                        continue
                 frame_region = frame_col[start:end]
                 confidence = 0.55 * float(np.mean(frame_region)) + 0.45 * float(
                     np.clip(onset_col[peak], 0.0, 1.0)
                 )
+                if (
+                    local_rescue
+                    and confidence
+                    < threshold + _SHORT_LOCAL_RESCUE_CONFIDENCE_MARGIN
+                ):
+                    continue
                 note = NoteEvent(
                     pitch=midi,
                     start=float(times[start]),
@@ -151,6 +191,7 @@ def decode_note_events(
                     confidence=float(np.clip(confidence, 0.0, 1.0)),
                     source=source,
                     onset_strength=float(np.clip(onset_col[peak], 0.0, 1.0)),
+                    flags=("short_local_evidence",) if local_rescue else (),
                 )
                 notes.append(note)
                 used[max(0, start - 1) : min(len(used), end + 1)] = True
