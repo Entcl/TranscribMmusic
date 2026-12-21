@@ -481,7 +481,9 @@ def render_midi_to_wav(
     if target.exists() and not overwrite:
         raise FileExistsError(f"refusing to overwrite existing audio: {target}")
     midi = read_midi_file(midi_file)
-    sounding_notes = apply_sustain_pedal(midi.notes, midi.pedal_events)
+    sounding_notes = apply_sustain_pedal(
+        midi.notes, midi.pedal_events, end_time_s=midi.duration_s
+    )
     min_duration = max(
         [float(midi.duration_s)]
         + [float(note.end) for note in sounding_notes]

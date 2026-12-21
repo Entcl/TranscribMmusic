@@ -100,6 +100,74 @@ def test_apply_sustain_pedal_is_channel_aware_and_stops_at_pedal_up():
     assert sounding[1].end == pytest.approx(0.5)  # channel 1 is not pedalled
     assert sounding[2].end == pytest.approx(1.0)  # ends at pedal-up: unchanged
     assert sounding[3].end == pytest.approx(1.2)  # starts after the pedal interval
+    # A later file end must not change already matched down/up pairs.
+    assert apply_sustain_pedal(notes, pedal_events, end_time_s=5.0) == sounding
+
+
+def test_file_end_does_not_change_already_resolved_pedal_events():
+    notes = [NoteEvent(60, 0.0, 0.1, voice=0)]
+    pedal_events = [
+        {"time_s": 0.0, "value": 127, "channel": 0, "track": 0},
+        {"time_s": 0.4, "value": 0, "channel": 0, "track": 0},
+    ]
+    without_end = apply_sustain_pedal(notes, pedal_events)
+    with_end = apply_sustain_pedal(notes, pedal_events, end_time_s=10.0)
+    assert without_end[0].end == pytest.approx(0.4)
+    assert with_end == without_end
+
+
+def test_unclosed_cc64_pedal_extends_to_midi_file_end(tmp_path):
+    player = [
+        (0, mido.Message("note_on", channel=0, note=60, velocity=90)),
+        (0, mido.Message("control_change", channel=0, control=64, value=127)),
+        (96, mido.Message("note_off", channel=0, note=60, velocity=0)),
+        (864, mido.MetaMessage("end_of_track")),
+    ]
+    path = _write_midi(
+        tmp_path / "open_pedal.mid",
+        [[(0, mido.MetaMessage("end_of_track"))], player],
+    )
+    parsed = read_midi_file(path)
+    assert parsed.notes[0].end == pytest.approx(0.1)
+    assert parsed.duration_s == pytest.approx(1.0)
+    assert len(parsed.pedal_events) == 1
+    assert parsed.pedal_events[0]["track_end_s"] == pytest.approx(1.0)
+
+    sounding = apply_sustain_pedal(
+        parsed.notes, parsed.pedal_events, end_time_s=parsed.duration_s
+    )
+    assert sounding[0].end == pytest.approx(1.0)
+    assert parsed.notes[0].end == pytest.approx(0.1)
+    # The per-track end retained by read_midi_file is also a valid default.
+    assert apply_sustain_pedal(parsed.notes, parsed.pedal_events)[0].end == pytest.approx(
+        1.0
+    )
+
+
+def test_open_pedal_does_not_extend_notes_on_other_channels():
+    notes = [
+        NoteEvent(60, 0.0, 0.1, voice=0),
+        NoteEvent(64, 0.0, 0.1, voice=1),
+    ]
+    pedal_events = [{"time_s": 0.0, "value": 127, "channel": 0, "track": 0}]
+    sounding = apply_sustain_pedal(notes, pedal_events, end_time_s=1.0)
+    assert sounding[0].end == pytest.approx(1.0)
+    assert sounding[1].end == pytest.approx(0.1)
+
+
+def test_open_pedal_without_reliable_end_uses_same_channel_known_horizon():
+    notes = [
+        NoteEvent(60, 0.0, 0.1, voice=0),
+        NoteEvent(62, 0.2, 0.6, voice=0),
+        NoteEvent(64, 0.0, 0.9, voice=1),
+    ]
+    pedal_events = [{"time_s": 0.0, "value": 127, "channel": 0, "track": 0}]
+    sounding = apply_sustain_pedal(notes, pedal_events)
+    assert [note.end for note in sounding] == pytest.approx([0.6, 0.6, 0.9])
+    invalid_end = apply_sustain_pedal(
+        notes, pedal_events, end_time_s=float("nan")
+    )
+    assert [note.end for note in invalid_end] == pytest.approx([0.6, 0.6, 0.9])
 
 
 def test_render_midi_to_wav_holds_notes_until_cc64_pedal_up(tmp_path):
@@ -139,6 +207,27 @@ def test_render_midi_to_wav_holds_notes_until_cc64_pedal_up(tmp_path):
     wet_rms = float(np.sqrt(np.mean(wet_audio[start:end] ** 2)))
     assert dry_rms == pytest.approx(0.0, abs=1e-6)
     assert wet_rms > 0.01
+
+
+def test_render_midi_to_wav_holds_unclosed_cc64_until_file_end(tmp_path):
+    messages = [
+        (0, mido.Message("note_on", channel=0, note=60, velocity=90)),
+        (0, mido.Message("control_change", channel=0, control=64, value=127)),
+        (96, mido.Message("note_off", channel=0, note=60, velocity=0)),
+        (864, mido.MetaMessage("end_of_track")),
+    ]
+    path = _write_midi(
+        tmp_path / "render_open_pedal.mid",
+        [[(0, mido.MetaMessage("end_of_track"))], messages],
+    )
+    rendered = render_midi_to_wav(
+        path, tmp_path / "render_open_pedal.wav", duration_s=1.2, sample_rate=22050
+    )
+    assert rendered["sustained_note_count"] == 1
+    assert rendered["pedal_event_count"] == 1
+    audio, _ = sf.read(tmp_path / "render_open_pedal.wav", dtype="float32")
+    start, end = int(0.3 * 22050), int(0.85 * 22050)
+    assert float(np.sqrt(np.mean(audio[start:end] ** 2))) > 0.01
 
 
 def test_read_midi_rejects_type_2_timeline_merging(tmp_path):
